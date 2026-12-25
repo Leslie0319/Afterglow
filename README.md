@@ -43,8 +43,10 @@ This community build has no network client, analytics, account, audio capture, g
 
 基础版不联网，无账户、音频采集、全局按键监听或支付代码。只有点击导入才读取剪贴板。若系统已永久关闭背盖灯，本应用会保持预览。私有接口可能因系统更新失效，键盘背光也可能短暂波动。对闪光敏感时建议使用常亮。
 
-## Credits and license
+## Technical reference and license
 
-Inspired by the menu bar concept in [LidCue](https://lidcue.com/). The [LogoLight research notes](https://github.com/Ark0N/LogoLight/blob/main/docs/corebrightnessd.md) by Ark0N informed the private interface integration. Afterglow has its own control loop, rhythm format and SwiftUI interface. Independent of Apple and the referenced projects.
+Afterglow is an independent project with its own control loop, rhythm format and SwiftUI interface. It is unaffiliated with Apple.
+
+Ark0N’s [CoreBrightness research notes](https://github.com/Ark0N/LogoLight/blob/main/docs/corebrightnessd.md) document the private interface used to control the lid light.
 
 [MIT](LICENSE) covers the contents of this repository. The community app builds on its own.
