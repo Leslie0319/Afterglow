@@ -59,9 +59,9 @@ This community build has no network client, analytics, account, audio capture, g
 
 ## Developing effects · 开发灯效
 
-Version 0.3.0 adds [live options, simulated demos and idle handoff](Docs/CustomEffects.md) for optional effect providers. The community app still ships with the three built-in modes. The 28 automated tests cover the driver, patterns, preferences and provider lifecycle.
+Version 0.4.0 lets [effect providers](Docs/CustomEffects.md) offer an explicit setup button and wake the panel when new input arrives. Larger collections use a compact layout. The community app includes three built-in modes and 31 automated tests covering the driver, patterns, preferences and provider lifecycle.
 
-0.3.0 提供[灯效扩展接口](Docs/CustomEffects.md)，支持切换风格、模拟演示和等待输入时交还灯光。基础版仍内置常亮、呼吸和自编节奏。
+0.4.0 的[灯效扩展接口](Docs/CustomEffects.md)允许开发者添加独立的设置按钮，在输入变化时唤醒空闲面板。灯效较多时，面板会自动缩小按钮高度。基础版内置常亮、呼吸和自编节奏。
 
 ## Technical reference and license
 

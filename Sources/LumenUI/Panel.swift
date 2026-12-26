@@ -30,9 +30,9 @@ struct ControlPanel: View {
 
             VStack(spacing: 8) {
                 let effects = PanelModel.localModes + (model.extras?.modes ?? [])
-                let columns = effects.count >= 8 ? 4 : 3
+                let columns = effects.count >= 8 && !effects.count.isMultiple(of: 3) ? 4 : 3
                 ForEach(0..<((effects.count + columns - 1) / columns), id: \.self) { row in
-                    strip(Array(effects.dropFirst(row * columns).prefix(columns)))
+                    strip(Array(effects.dropFirst(row * columns).prefix(columns)), compact: effects.count > 8)
                 }
             }.padding(.horizontal, 16).padding(.top, 14)
 
@@ -92,16 +92,16 @@ struct ControlPanel: View {
         }.padding(.horizontal, 19).frame(height: 55)
     }
 
-    private func strip(_ effects: [Effect]) -> some View {
+    private func strip(_ effects: [Effect], compact: Bool) -> some View {
         HStack(spacing: 8) {
             ForEach(effects) { item in
                 let selected = model.mode == item.id
                 Button { model.select(item.id) } label: {
-                    VStack(spacing: 6) {
+                    VStack(spacing: compact ? 4 : 6) {
                         Image(systemName: item.icon).font(.system(size: 17, weight: .medium)).frame(height: 19)
                         Text(item.title).font(.system(size: 12, weight: .medium)).lineLimit(1).minimumScaleFactor(0.8)
                     }
-                    .frame(maxWidth: .infinity).frame(height: 59)
+                    .frame(maxWidth: .infinity).frame(height: compact ? 51 : 59)
                     .foregroundStyle(selected ? Color.ink : .white.opacity(0.89))
                     .background(selected ? Color.amber : .white.opacity(0.072), in: RoundedRectangle(cornerRadius: 12))
                     .contentShape(Rectangle())
@@ -173,6 +173,15 @@ struct ControlPanel: View {
                     .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
                     .accessibilityLabel(effect.choiceLabel ?? effect.title)
                     .help(effect.choiceLabel ?? effect.title)
+                }
+                if let action = effect.setup, !model.options.demo {
+                    Button { action.perform() } label: {
+                        Text(action.title)
+                            .font(.system(size: 11.5, weight: .medium))
+                            .padding(.horizontal, 9).frame(height: 25)
+                            .background(.white.opacity(0.10), in: Capsule()).contentShape(Capsule())
+                    }
+                    .help(action.title)
                 }
                 if effect.allowsDemo {
                     let running = model.options.demo

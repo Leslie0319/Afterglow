@@ -9,8 +9,9 @@ private final class PortRecorder: LightPort {
     func fade(up: Bool, duration: Double) throws { commands.append(up) }
 }
 
-@MainActor private final class SampleProvider: AdjustableEffects {
-    let modes = [Effect(id: "sample", title: "Test", icon: "sun.max", summary: "",
+@MainActor private final class SampleProvider: AdjustableEffects, ResponsiveEffects {
+    var requestFrame: (@MainActor () -> Void)?
+    var modes = [Effect(id: "sample", title: "Test", icon: "sun.max", summary: "",
                         choices: ["One", "Two"], styles: ["A", "B"], allowsDemo: true)]
     var options: [EffectOptions] = []
     var updates: [EffectOptions] = []
@@ -23,6 +24,57 @@ private final class PortRecorder: LightPort {
 }
 
 final class AdjustableTests: XCTestCase {
+    @MainActor func testSetupRequiresExplicitInvocation() async {
+        var count = 0
+        let provider = SampleProvider()
+        XCTAssertNil(provider.modes[0].setup)
+        provider.modes = [Effect(id: "sample", title: "Test", icon: "sun.max", summary: "",
+                                 allowsDemo: true, setup: EffectAction("Set up") { count += 1 })]
+        let model = PanelModel(extras: provider, preview: false, save: false, openLight: { PortRecorder() })
+        model.select("sample")
+        model.togglePower()
+        model.togglePower()
+        model.demonstrate(provider.modes[0])
+        model.select("sample")
+        XCTAssertEqual(count, 0)
+        XCTAssertEqual(model.effect?.setup?.title, "Set up")
+        model.effect?.setup?.perform()
+        XCTAssertEqual(count, 1)
+        model.sleep()
+    }
+
+    @MainActor func testDriverWakesOnInputAndIgnoresLateEvents() async {
+        let port = PortRecorder()
+        let provider = SampleProvider()
+        provider.next = EffectFrame(1, "Quiet", automatic: true)
+        let model = PanelModel(extras: provider, preview: false, save: false, openLight: { port })
+        model.select("sample")
+        XCTAssertTrue(model.showsAutomatic)
+        provider.next = EffectFrame(0.5, "Active")
+        provider.requestFrame?()
+        XCTAssertEqual(model.caption, "Active")
+        XCTAssertFalse(model.showsAutomatic)
+        XCTAssertFalse(port.commands.isEmpty)
+        model.sleep()
+        let count = port.commands.count
+        provider.requestFrame?()
+        XCTAssertEqual(port.commands.count, count)
+        XCTAssertEqual(model.mode, "system")
+    }
+
+    @MainActor func testSwitchingStyleRechecksAnIdleProviderImmediately() async {
+        let provider = SampleProvider()
+        provider.next = EffectFrame(1, "Quiet", automatic: true)
+        let model = PanelModel(extras: provider, preview: true, save: false)
+        model.select("sample")
+        XCTAssertTrue(model.showsAutomatic)
+        provider.next = EffectFrame(0.8, "Back")
+        model.adjust(style: 1)
+        XCTAssertFalse(model.showsAutomatic)
+        XCTAssertEqual(model.caption, "Back")
+        model.sleep()
+    }
+
     @MainActor func testPreviewUsesDemoAndDemoEndsQuietly() async {
         let provider = SampleProvider()
         let model = PanelModel(extras: provider, preview: true, save: false)

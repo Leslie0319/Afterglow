@@ -88,6 +88,10 @@ final class PanelModel: ObservableObject {
         period = save ? min(12, max(2, defaults.object(forKey: "cycle") as? Double ?? 5)) : 5
         rhythm = (save ? defaults.string(forKey: "pattern").flatMap(Rhythm.init(code:)) : nil) ?? .example
         connect()
+        (extras as? ResponsiveEffects)?.requestFrame = { [weak self] in
+            guard let self, self.waitingForInput, !self.suspended, self.effect != nil else { return }
+            self.tick()
+        }
     }
 
     func dismissWelcome() {
@@ -182,6 +186,7 @@ final class PanelModel: ObservableObject {
         guard next != options else { return }
         if (extras as? AdjustableEffects)?.adjust(next, now: clock) == true {
             options = next
+            if waitingForInput { tick() }
         } else {
             select(effect.id, parameters: next)
         }

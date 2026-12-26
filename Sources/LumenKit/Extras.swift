@@ -1,5 +1,17 @@
 import Foundation
 
+/// A provider can offer a separate, explicit setup action. The host never
+/// performs it on launch, mode selection, power toggles, or demonstration.
+public struct EffectAction {
+    public let title: String
+    public let perform: @MainActor () -> Void
+
+    public init(_ title: String, perform: @escaping @MainActor () -> Void) {
+        self.title = title
+        self.perform = perform
+    }
+}
+
 /// Optional effects supply a normalized frame. Community builds provide none.
 public struct Effect: Identifiable {
     public let id: String
@@ -12,11 +24,12 @@ public struct Effect: Identifiable {
     public let defaultStyle: Int
     public let allowsDemo: Bool
     public let choiceLabel: String?
+    public let setup: EffectAction?
 
     public init(id: String, title: String, icon: String, summary: String,
                 choices: [String] = [], defaultChoice: Int = 0,
                 styles: [String] = [], defaultStyle: Int = 0,
-                allowsDemo: Bool = false, choiceLabel: String? = nil) {
+                allowsDemo: Bool = false, choiceLabel: String? = nil, setup: EffectAction? = nil) {
         self.id = id
         self.title = title
         self.icon = icon
@@ -27,6 +40,7 @@ public struct Effect: Identifiable {
         self.defaultStyle = defaultStyle
         self.allowsDemo = allowsDemo
         self.choiceLabel = choiceLabel
+        self.setup = setup
     }
 }
 
@@ -62,6 +76,12 @@ public struct EffectFrame {
     func start(_ id: String, choice: Int, now: Double) throws
     func frame(now: Double) -> EffectFrame
     func stop()
+}
+
+/// A provider with asynchronous input can wake an idle panel on a state
+/// change. The host still polls occasionally if no event arrives.
+@MainActor public protocol ResponsiveEffects: ExtraEffects {
+    var requestFrame: (@MainActor () -> Void)? { get set }
 }
 
 /// Optional refinement for changing parameters without restarting a provider.
