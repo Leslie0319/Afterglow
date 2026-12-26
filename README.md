@@ -57,6 +57,12 @@ This community build has no network client, analytics, account, audio capture, g
 
 基础版不联网，无账户、音频采集、全局按键监听或支付代码。只在点击导入时读取剪贴板。启用快捷键后仅注册所选组合键。若系统已永久关闭背盖灯，本应用会保持预览。私有接口可能因系统更新失效，键盘背光也可能短暂波动。对闪光敏感时建议使用常亮。
 
+## Developing effects · 开发灯效
+
+Version 0.3.0 adds [live options, simulated demos and idle handoff](Docs/CustomEffects.md) for optional effect providers. The community app still ships with the three built-in modes. The 28 automated tests cover the driver, patterns, preferences and provider lifecycle.
+
+0.3.0 提供[灯效扩展接口](Docs/CustomEffects.md)，支持切换风格、模拟演示和等待输入时交还灯光。基础版仍内置常亮、呼吸和自编节奏。
+
 ## Technical reference and license
 
 Afterglow is an independent project with its own control loop, rhythm format and SwiftUI interface. It is unaffiliated with Apple.

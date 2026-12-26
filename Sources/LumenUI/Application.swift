@@ -142,8 +142,9 @@ private final class Agent: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         } else if let extra = extras?.modes.first(where: { $0.id == mode }) {
             // Static layout preview. Do not start an input provider.
             sample.mode = extra.id
-            sample.choice = extra.defaultChoice
+            sample.options = EffectOptions(choice: extra.defaultChoice, style: extra.defaultStyle)
             sample.level = 0.64
+            if request.contains("-demo"), extra.allowsDemo { sample.demonstrate(extra) }
         }
         let view = NSHostingView(rootView: ControlPanel(model: sample))
         view.appearance = NSAppearance(named: .darkAqua)

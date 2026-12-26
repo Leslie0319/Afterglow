@@ -74,7 +74,7 @@ struct PreviewCard: View {
                 HStack(alignment: .lastTextBaseline) {
                     Text(model.title).font(.system(size: 14, weight: .medium))
                     Spacer()
-                    Text(model.mode == "system" ? "AUTO" : "\(Int((model.level * 100).rounded()))%")
+                    Text(model.showsAutomatic ? "AUTO" : "\(Int((model.level * 100).rounded()))%")
                         .font(.system(size: 13, weight: .medium, design: .monospaced))
                         .foregroundStyle(Color.amber)
                 }.padding(.horizontal, 13).padding(.bottom, 9)
@@ -85,6 +85,6 @@ struct PreviewCard: View {
         .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(.white.opacity(0.09)))
         .accessibilityElement(children: .combine)
         .accessibilityLabel(model.enclosure.title + " · " + localized("背盖灯预览", "Lid light preview"))
-        .accessibilityValue(showLevel ? model.title + (model.mode == "system" ? "" : " \(Int((model.level * 100).rounded()))%") : "")
+        .accessibilityValue(showLevel ? model.title + (model.showsAutomatic ? "" : " \(Int((model.level * 100).rounded()))%") : "")
     }
 }

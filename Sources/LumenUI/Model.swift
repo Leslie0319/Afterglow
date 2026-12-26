@@ -53,7 +53,9 @@ final class PanelModel: ObservableObject {
     @Published var looping = false
     @Published var beat: Int?
     @Published var hint = ""
-    @Published var choice = 0
+    @Published var options = EffectOptions()
+    @Published var waitingForInput = false
+    var showsAutomatic: Bool { mode == "system" || waitingForInput }
     @Published var simulated = false
     let extras: ExtraEffects?
     let save: Bool
@@ -61,7 +63,7 @@ final class PanelModel: ObservableObject {
     private var began = 0.0
     private var readyAt = 0.0
     private var lastMode = "system"
-    private var lastChoice: Int?
+    private var lastOptions: EffectOptions?
     private var resumeLoop = false
     private var driver: LightServo?
     private let openLight: () throws -> LightPort
@@ -142,12 +144,12 @@ final class PanelModel: ObservableObject {
     func togglePower() {
         guard !suspended else { return }
         if isOff {
-            select(lastMode, setting: lastChoice)
+            select(lastMode, parameters: lastOptions)
             if mode == "rhythm" && resumeLoop { play() }
         }
         else {
             lastMode = mode
-            lastChoice = effect == nil ? nil : choice
+            lastOptions = effect == nil ? nil : options
             resumeLoop = looping
             select("off")
         }
@@ -161,13 +163,49 @@ final class PanelModel: ObservableObject {
         return !simulated && problem == nil
     }
 
-    func select(_ id: String, setting: Int? = nil) {
+    private func preferredOptions(for effect: Effect) -> EffectOptions {
+        var value = EffectOptions(choice: effect.defaultChoice, style: effect.defaultStyle)
+        if save && !effect.styles.isEmpty {
+            if let index = defaults.object(forKey: "style." + effect.id) as? Int,
+               effect.styles.indices.contains(index) { value.style = index }
+            if let index = defaults.object(forKey: "option." + effect.id) as? Int,
+               effect.choices.indices.contains(index) { value.choice = index }
+        }
+        return value
+    }
+
+    func adjust(choice: Int? = nil, style: Int? = nil) {
+        guard let effect, !suspended else { return }
+        var next = options
+        if let choice, effect.choices.indices.contains(choice) { next.choice = choice }
+        if let style, effect.styles.indices.contains(style) { next.style = style }
+        guard next != options else { return }
+        if (extras as? AdjustableEffects)?.adjust(next, now: clock) == true {
+            options = next
+        } else {
+            select(effect.id, parameters: next)
+        }
+        if save && !effect.styles.isEmpty && mode == effect.id {
+            defaults.set(next.style, forKey: "style." + effect.id)
+            if !effect.choices.isEmpty { defaults.set(next.choice, forKey: "option." + effect.id) }
+        }
+    }
+
+    func demonstrate(_ effect: Effect) {
+        guard effect.allowsDemo else { return }
+        var value = mode == effect.id ? options : preferredOptions(for: effect)
+        value.demo = true
+        select(effect.id, parameters: value)
+    }
+
+    func select(_ id: String, parameters: EffectOptions? = nil) {
         guard !suspended || id == "system" else { return }
         timer?.invalidate()
         extras?.stop()
         completionChanged?(false)
         if !simulated { problem = nil }
         mode = id
+        waitingForInput = false
         caption = ""
         recording = nil
         looping = false
@@ -194,9 +232,17 @@ final class PanelModel: ObservableObject {
             return
         }
         if let effect {
-            choice = setting ?? effect.defaultChoice
-            do { try extras?.start(id, choice: choice, now: clock) }
-            catch {
+            var value = parameters ?? preferredOptions(for: effect)
+            if manualPreview && effect.allowsDemo { value.demo = true }
+            options = value
+            do {
+                if let adjustable = extras as? AdjustableEffects {
+                    try adjustable.start(id, options: value, now: clock)
+                } else {
+                    guard !value.demo else { throw LampError.unavailable }
+                    try extras?.start(id, choice: value.choice, now: clock)
+                }
+            } catch {
                 select("system")
                 problem = Self.message(error)
                 return
@@ -253,12 +299,30 @@ final class PanelModel: ObservableObject {
         default:
             guard let frame = extras?.frame(now: now) else { select("system"); return }
             if frame.finished {
+                let notify = !options.demo
                 select("system")
                 caption = frame.caption
-                completionChanged?(true)
+                if notify { completionChanged?(true) }
                 return
             }
             if frame.caption != caption { caption = frame.caption }
+            if frame.automatic {
+                if !waitingForInput {
+                    if driver?.engaged == true {
+                        do { try driver?.release() }
+                        catch { select("system"); problem = Self.message(error); return }
+                        readyAt = clock + 0.35
+                    }
+                    waitingForInput = true
+                    level = 1
+                }
+                schedule(options.demo ? 0.1 : 2)
+                return
+            }
+            if waitingForInput {
+                waitingForInput = false
+                schedule(1.0 / 30)
+            }
             value = frame.level
         }
         let target = max(0, min(1, value * brightness))

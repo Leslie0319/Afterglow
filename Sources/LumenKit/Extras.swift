@@ -8,15 +8,37 @@ public struct Effect: Identifiable {
     public let summary: String
     public let choices: [String]
     public let defaultChoice: Int
+    public let styles: [String]
+    public let defaultStyle: Int
+    public let allowsDemo: Bool
+    public let choiceLabel: String?
 
     public init(id: String, title: String, icon: String, summary: String,
-                choices: [String] = [], defaultChoice: Int = 0) {
+                choices: [String] = [], defaultChoice: Int = 0,
+                styles: [String] = [], defaultStyle: Int = 0,
+                allowsDemo: Bool = false, choiceLabel: String? = nil) {
         self.id = id
         self.title = title
         self.icon = icon
         self.summary = summary
         self.choices = choices
         self.defaultChoice = defaultChoice
+        self.styles = styles
+        self.defaultStyle = defaultStyle
+        self.allowsDemo = allowsDemo
+        self.choiceLabel = choiceLabel
+    }
+}
+
+public struct EffectOptions: Equatable {
+    public var choice: Int
+    public var style: Int
+    public var demo: Bool
+
+    public init(choice: Int = 0, style: Int = 0, demo: Bool = false) {
+        self.choice = choice
+        self.style = style
+        self.demo = demo
     }
 }
 
@@ -24,10 +46,14 @@ public struct EffectFrame {
     public var level: Double
     public var caption: String
     public var finished: Bool
-    public init(_ level: Double, _ caption: String = "", finished: Bool = false) {
+    /// Release any active fade and wait for another frame without writing.
+    public var automatic: Bool
+
+    public init(_ level: Double, _ caption: String = "", finished: Bool = false, automatic: Bool = false) {
         self.level = level
         self.caption = caption
         self.finished = finished
+        self.automatic = automatic
     }
 }
 
@@ -36,6 +62,19 @@ public struct EffectFrame {
     func start(_ id: String, choice: Int, now: Double) throws
     func frame(now: Double) -> EffectFrame
     func stop()
+}
+
+/// Optional refinement for changing parameters without restarting a provider.
+@MainActor public protocol AdjustableEffects: ExtraEffects {
+    func start(_ id: String, options: EffectOptions, now: Double) throws
+    func adjust(_ options: EffectOptions, now: Double) -> Bool
+}
+
+public extension AdjustableEffects {
+    func start(_ id: String, choice: Int, now: Double) throws {
+        let style = modes.first { $0.id == id }?.defaultStyle ?? 0
+        try start(id, options: EffectOptions(choice: choice, style: style), now: now)
+    }
 }
 
 public func localized(_ chinese: String, _ english: String) -> String {

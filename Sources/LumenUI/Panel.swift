@@ -29,8 +29,11 @@ struct ControlPanel: View {
             PreviewCard(model: model).padding(.horizontal, 16)
 
             VStack(spacing: 8) {
-                strip(PanelModel.localModes)
-                if let more = model.extras { strip(more.modes) }
+                let effects = PanelModel.localModes + (model.extras?.modes ?? [])
+                let columns = effects.count >= 8 ? 4 : 3
+                ForEach(0..<((effects.count + columns - 1) / columns), id: \.self) { row in
+                    strip(Array(effects.dropFirst(row * columns).prefix(columns)))
+                }
             }.padding(.horizontal, 16).padding(.top, 14)
 
             VStack(spacing: 10) {
@@ -104,6 +107,13 @@ struct ControlPanel: View {
                     .contentShape(Rectangle())
                 }
                 .accessibilityAddTraits(selected ? .isSelected : [])
+                .contextMenu {
+                    if item.allowsDemo {
+                        Button { model.demonstrate(item) } label: {
+                            Label(localized("演示 12 秒", "12-second demo"), systemImage: "play.fill")
+                        }
+                    }
+                }
                 .help(item.summary.isEmpty ? item.title : item.summary)
             }
         }
@@ -128,29 +138,77 @@ struct ControlPanel: View {
                 }.foregroundStyle(Color.muted)
             }
         } else if let effect = model.effect {
-            VStack(alignment: .leading, spacing: 7) {
-                HStack {
-                    Text(model.caption.isEmpty ? effect.title : model.caption)
-                        .monospacedDigit().foregroundStyle(Color.amber).lineLimit(1).minimumScaleFactor(0.85)
-                    Spacer()
-                    if !effect.choices.isEmpty {
-                        Picker("", selection: Binding(get: { model.choice },
-                                set: { model.select(effect.id, setting: $0) })) {
-                            ForEach(effect.choices.indices, id: \.self) { i in
-                                Text(effect.choices[i]).tag(i)
-                            }
-                        }.labelsHidden().frame(width: 112).accessibilityLabel(effect.title)
-                    }
-                }
-                Text(effect.summary).font(.system(size: 12)).lineSpacing(3)
-                    .foregroundStyle(Color.muted).fixedSize(horizontal: false, vertical: true)
-            }
+            extraControls(effect)
         } else {
             VStack(alignment: .leading, spacing: 7) {
                 Text(infoTitle).fontWeight(.semibold).foregroundStyle(Color.amber)
                 Text(infoMessage).foregroundStyle(Color.muted).font(.system(size: 12)).lineSpacing(3)
                     .fixedSize(horizontal: false, vertical: true)
             }.frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private func extraControls(_ effect: Effect) -> some View {
+        VStack(alignment: .leading, spacing: 9) {
+            HStack(spacing: 6) {
+                Text(model.caption.isEmpty ? effect.title : model.caption)
+                    .monospacedDigit().foregroundStyle(Color.amber).lineLimit(1).minimumScaleFactor(0.82)
+                Spacer(minLength: 0)
+                if !effect.choices.isEmpty {
+                    Menu {
+                        Picker("", selection: Binding(get: { model.options.choice },
+                                                      set: { model.adjust(choice: $0) })) {
+                            ForEach(effect.choices.indices, id: \.self) { i in
+                                Text(effect.choices[i]).tag(i)
+                            }
+                        }.labelsHidden()
+                    } label: {
+                        HStack(spacing: 4) {
+                            if effect.choices.indices.contains(model.options.choice) {
+                                Text(effect.choices[model.options.choice])
+                            }
+                            Image(systemName: "chevron.up.chevron.down").font(.system(size: 10))
+                        }
+                    }
+                    .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
+                    .accessibilityLabel(effect.choiceLabel ?? effect.title)
+                    .help(effect.choiceLabel ?? effect.title)
+                }
+                if effect.allowsDemo {
+                    let running = model.options.demo
+                    Button {
+                        if running { model.select("system") } else { model.demonstrate(effect) }
+                    } label: {
+                        Label(running ? localized("结束演示", "End demo") : localized("演示", "Demo"),
+                              systemImage: running ? "stop.fill" : "play.fill")
+                            .font(.system(size: 11.5, weight: .medium))
+                            .padding(.horizontal, 9).frame(height: 25)
+                            .background(.white.opacity(0.10), in: Capsule()).contentShape(Capsule())
+                    }
+                    .help(running ? localized("停止演示并恢复系统控制", "End demo and return to Automatic")
+                                  : localized("使用模拟数据展示 12 秒", "Demonstrate for 12 seconds with simulated input"))
+                }
+            }
+            if !effect.styles.isEmpty {
+                HStack(spacing: 3) {
+                    ForEach(effect.styles.indices, id: \.self) { i in
+                        let active = i == model.options.style
+                        Button { model.adjust(style: i) } label: {
+                            Text(effect.styles[i]).font(.system(size: 12, weight: .medium))
+                                .monospacedDigit().frame(maxWidth: .infinity).frame(height: 26)
+                                .foregroundStyle(active ? Color.amber : Color.muted)
+                                .background(active ? Color.amber.opacity(0.15) : .clear,
+                                            in: RoundedRectangle(cornerRadius: 7))
+                                .contentShape(Rectangle())
+                        }.accessibilityAddTraits(active ? .isSelected : [])
+                    }
+                }.padding(3).background(.white.opacity(0.055), in: RoundedRectangle(cornerRadius: 10))
+            }
+            Text(model.options.demo
+                 ? localized("模拟演示共 12 秒，结束后恢复系统控制。", "12-second simulation. Ends in Automatic mode.")
+                 : effect.summary)
+                .font(.system(size: 12)).lineSpacing(3)
+                .foregroundStyle(Color.muted).fixedSize(horizontal: false, vertical: true)
         }
     }
 
