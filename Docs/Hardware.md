@@ -14,6 +14,12 @@ The adapter sends `LEPWMFactorFadeDuration` and `DisplayLogicalState`. A logical
 
 Automatic mode issues no effect ticks. Steady and Off reduce sampling once settled. Animations sample at about 30 Hz and adjust based on feedback. If a large change does not move the measured factor the controller stops. Off is temporary. Closing the lid, forcing the process to quit or a daemon failure can interrupt cleanup.
 
+## Preview and quick controls
+
+The preview uses the light driver’s relative feedback during effects. It illustrates the light response and does not measure ambient brightness or absolute light output. A read-only check of the device tree’s `chosen/housing-color` field is limited to the four supported models. The macOS CoreTypes mappings pair enclosure codes 1 and 9 with silver and space black. Unknown layouts fall back to a clearly labeled preview. There is also a manual override. Silver has been checked on a Mac17,12. Space black has been checked using a data fixture.
+
+The login preference uses [SMAppService](https://developer.apple.com/documentation/servicemanagement/smappservice). The keyboard shortcut handles one Carbon hotkey release per press. The [WidgetKit control](https://developer.apple.com/documentation/widgetkit/creating-controls-to-perform-actions-across-the-system) uses an authenticated App Intent [restricted to the main process](https://developer.apple.com/documentation/appintents/intentexecutiontargets/main). The sandboxed extension has no light driver or input provider. It does not need an app group. The control will report an error if onboarding is incomplete, the session is asleep or the light is unavailable.
+
 ## Recovery · 恢复
 
 Select **Automatic** or quit normally. If interrupted mid-effect, close other light tools and let the display sleep and wake. Restart the Mac if the light remains stuck. If you previously used Apple's persistent off setting, see [Apple Support](https://support.apple.com/en-us/149248) for restoring that system preference. Afterglow never asks for administrator privileges.

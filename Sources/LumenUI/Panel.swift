@@ -6,22 +6,27 @@ struct ControlPanel: View {
     private var zh: Bool { localized("中", "EN") == "中" }
 
     var body: some View {
+        Group {
+            switch model.page {
+            case .controls: mainControls
+            case .settings: PreferencesPanel(model: model, desktop: model.desktop)
+            case .welcome, .guide: WelcomePanel(model: model)
+            }
+        }
+        .frame(width: 362)
+        .font(.system(size: 13))
+        .foregroundStyle(Color.white)
+        .background(Color.ink)
+        .tint(Color.amber)
+        .environment(\.colorScheme, .dark)
+        .buttonStyle(.plain)
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private var mainControls: some View {
         VStack(spacing: 0) {
             top
-            ZStack(alignment: .bottom) {
-                Horizon(level: model.level)
-                HStack(alignment: .lastTextBaseline) {
-                    Text(model.title).font(.system(size: 15, weight: .medium))
-                    Spacer()
-                    Text(model.mode == "system" ? "AUTO" : "\(Int((model.level * 100).rounded()))%")
-                        .font(.system(size: 13, weight: .medium, design: .monospaced))
-                        .foregroundStyle(Color.amber)
-                }.padding(.horizontal, 14).padding(.bottom, 10)
-            }
-            .frame(height: 133)
-            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(.white.opacity(0.08)))
-            .padding(.horizontal, 16)
+            PreviewCard(model: model).padding(.horizontal, 16)
 
             VStack(spacing: 8) {
                 strip(PanelModel.localModes)
@@ -46,20 +51,12 @@ struct ControlPanel: View {
                     Text(error).foregroundStyle(Color.amber).fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: 5)
                     if !model.manualPreview {
-                        Button(localized("重试", "Retry")) { model.select("system"); model.connect() }
+                        Button(localized("重试", "Retry")) { model.retry() }
                     }
                 }.font(.caption).padding(.horizontal, 20).padding(.bottom, 12)
             }
             bottom
         }
-        .frame(width: 362)
-        .font(.system(size: 13))
-        .foregroundStyle(Color.white)
-        .background(Color.ink)
-        .tint(Color.amber)
-        .environment(\.colorScheme, .dark)
-        .buttonStyle(.plain)
-        .fixedSize(horizontal: false, vertical: true)
     }
 
     private var top: some View {
@@ -73,6 +70,14 @@ struct ControlPanel: View {
                     .background(Color.amber.opacity(0.13), in: Capsule())
             }
             Spacer()
+            Button { model.showSettings() } label: {
+                Image(systemName: "gearshape")
+                    .font(.system(size: 15, weight: .medium))
+                    .foregroundStyle(Color.muted)
+                    .frame(width: 28, height: 28).contentShape(Rectangle())
+            }
+            .keyboardShortcut(",", modifiers: .command)
+            .help(localized("设置", "Settings")).accessibilityLabel(localized("设置", "Settings"))
             Button { model.togglePower() } label: {
                 Label(model.isOff ? localized("点亮", "Light up") : localized("熄灭", "Off"), systemImage: "power")
                     .font(.system(size: 12, weight: .semibold))
@@ -214,7 +219,7 @@ struct ControlPanel: View {
 
     private var bottom: some View {
         HStack(spacing: 7) {
-            Circle().fill(model.simulated ? Color.amber : Color(red: 0.45, green: 0.83, blue: 0.70))
+            Circle().fill(model.simulated ? Color.amber : Color.mintLight)
                 .frame(width: 6, height: 6)
             Text(model.simulated ? localized("仅预览", "Preview only") : "PROLED XDR")
             Spacer()

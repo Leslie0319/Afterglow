@@ -2,6 +2,8 @@ import AppKit
 import SwiftUI
 import LumenKit
 
+enum PanelPage { case controls, welcome, settings, guide }
+
 @MainActor
 final class PanelModel: ObservableObject {
     static let localModes = [
@@ -10,17 +12,38 @@ final class PanelModel: ObservableObject {
         Effect(id: "rhythm", title: localized("自编节奏", "Rhythm"), icon: "waveform", summary: "")
     ]
 
+    @Published var page: PanelPage
     @Published var mode = "system"
+    @Published var finishOverride: Enclosure? {
+        didSet {
+            if save { defaults.set(finishOverride?.rawValue, forKey: "finishOverride") }
+        }
+    }
+    let identifier: String
+    let detectedEnclosure: Enclosure?
+    var enclosure: Enclosure { finishOverride ?? detectedEnclosure ?? .spaceBlack }
+    var deviceDescription: String {
+        let version = ProcessInfo.processInfo.operatingSystemVersion
+        let name: String
+        switch identifier {
+        case "Mac17,10", "Mac17,12": name = "MacBook Pro 16″"
+        case "Mac17,11", "Mac17,13": name = "MacBook Pro 14″"
+        default: name = identifier
+        }
+        return "\(name)  ·  macOS \(version.majorVersion).\(version.minorVersion)"
+    }
+    private let defaults: UserDefaults
+    let desktop: DesktopSettings
     var completionChanged: ((Bool) -> Void)?
     @Published var brightness: Double {
         didSet {
-            if save { UserDefaults.standard.set(brightness, forKey: "intensity") }
+            if save { defaults.set(brightness, forKey: "intensity") }
             if mode == "system" || mode == "off" { select("steady") }
             else { animate() }
         }
     }
     @Published var period: Double {
-        didSet { if save { UserDefaults.standard.set(period, forKey: "cycle") } }
+        didSet { if save { defaults.set(period, forKey: "cycle") } }
     }
     @Published var level: Double = 1
     @Published var caption = ""
@@ -41,19 +64,43 @@ final class PanelModel: ObservableObject {
     private var lastChoice: Int?
     private var resumeLoop = false
     private var driver: LightServo?
+    private let openLight: () throws -> LightPort
     private var timer: Timer?
     private var hintUntil = 0.0
     private var clock: Double { ProcessInfo.processInfo.systemUptime }
     private var suspended = false
 
-    init(extras: ExtraEffects?, preview: Bool, save: Bool = true) {
+    init(extras: ExtraEffects?, preview: Bool, save: Bool = true, defaults: UserDefaults = .standard,
+         openLight: @escaping () throws -> LightPort = { try LidLight() }) {
         self.extras = extras
         self.save = save
         manualPreview = preview
-        let defaults = UserDefaults.standard
+        self.defaults = defaults
+        self.openLight = openLight
+        identifier = Compatibility.identifier
+        detectedEnclosure = Enclosure.detect(model: identifier)
+        finishOverride = save ? defaults.string(forKey: "finishOverride").flatMap(Enclosure.init(rawValue:)) : nil
+        page = !preview && save && !defaults.bool(forKey: "welcomeSeen") ? .welcome : .controls
+        desktop = DesktopSettings(defaults: defaults, enabled: !preview)
         brightness = save ? min(1, max(0.1, defaults.object(forKey: "intensity") as? Double ?? 0.8)) : 0.8
         period = save ? min(12, max(2, defaults.object(forKey: "cycle") as? Double ?? 5)) : 5
         rhythm = (save ? defaults.string(forKey: "pattern").flatMap(Rhythm.init(code:)) : nil) ?? .example
+        connect()
+    }
+
+    func dismissWelcome() {
+        if page == .guide { showSettings(); return }
+        if save && !manualPreview { defaults.set(true, forKey: "welcomeSeen") }
+        page = .controls
+    }
+
+    func showSettings() {
+        desktop.refresh()
+        page = .settings
+    }
+
+    func retry() {
+        if mode != "system" { select("system") }
         connect()
     }
 
@@ -73,7 +120,7 @@ final class PanelModel: ObservableObject {
         simulated = true
         if manualPreview { return }
         do {
-            let port = try LidLight()
+            let port = try openLight()
             driver = LightServo(port: port)
             level = port.factor ?? 1
             simulated = false
@@ -93,6 +140,7 @@ final class PanelModel: ObservableObject {
     }
 
     func togglePower() {
+        guard !suspended else { return }
         if isOff {
             select(lastMode, setting: lastChoice)
             if mode == "rhythm" && resumeLoop { play() }
@@ -103,6 +151,14 @@ final class PanelModel: ObservableObject {
             resumeLoop = looping
             select("off")
         }
+    }
+
+    func toggleFromControlCenter() -> Bool {
+        guard !suspended, !manualPreview, page != .welcome else { return false }
+        if mode == "system" { connect() }
+        guard !simulated else { return false }
+        togglePower()
+        return !simulated && problem == nil
     }
 
     func select(_ id: String, setting: Int? = nil) {
@@ -125,7 +181,16 @@ final class PanelModel: ObservableObject {
                 readyAt = clock + 0.35
             }
             level = 1
-            if !simulated && problem == nil { connect() }
+            if !simulated && problem == nil && !suspended {
+                // Immediately after release the port can still read zero.
+                // Take one sample once the system's fade has finished.
+                if clock < readyAt {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + (readyAt - clock)) { [weak self] in
+                        guard let self, !self.suspended, self.mode == "system", self.problem == nil else { return }
+                        self.connect()
+                    }
+                } else { connect() }
+            }
             return
         }
         if let effect {
@@ -246,7 +311,7 @@ final class PanelModel: ObservableObject {
         recording = nil
         looping = false
         beat = nil
-        if save { UserDefaults.standard.set(pattern.code, forKey: "pattern") }
+        if save { defaults.set(pattern.code, forKey: "pattern") }
     }
 
     func cancelRecording() {

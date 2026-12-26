@@ -46,7 +46,13 @@ private final class Agent: NSObject, NSApplicationDelegate, NSPopoverDelegate {
                 return
             }
         }
-        model = PanelModel(extras: extras, preview: preview)
+        model = PanelModel(extras: extras, preview: preview, save: !preview)
+        model.desktop.start(PowerHotKey { [weak self] in self?.model.togglePower() })
+        #if compiler(>=6.4)
+        if #available(macOS 27, *), !preview {
+            ToggleLidIntent.toggle = { [weak self] in self?.model.toggleFromControlCenter() ?? false }
+        }
+        #endif
         let host = NSHostingController(rootView: ControlPanel(model: model))
         host.sizingOptions = [.preferredContentSize]
         popover.contentViewController = host
@@ -77,25 +83,32 @@ private final class Agent: NSObject, NSApplicationDelegate, NSPopoverDelegate {
                      NSWorkspace.sessionDidBecomeActiveNotification] {
             bus.addObserver(self, selector: #selector(wake), name: name, object: nil)
         }
-        if args.contains("--show") { show() }
+        if args.contains("--show") || model.page == .welcome {
+            DispatchQueue.main.async { [weak self] in self?.openPanel() }
+        }
     }
 
     @objc private func show() {
+        if model.page == .welcome && !popover.isShown { openPanel(); return }
         if NSApp.currentEvent?.modifierFlags.contains(.option) == true ||
             NSApp.currentEvent?.type == .rightMouseUp {
             model.togglePower()
         } else if popover.isShown {
             popover.performClose(nil)
-        } else if let button = item.button {
-            if model.mode == "system" && model.problem == nil { model.connect() }
-            NSApp.activate()
-            popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
-            popover.contentViewController?.view.window?.makeKey()
-        }
+        } else { openPanel() }
+    }
+
+    private func openPanel() {
+        guard !popover.isShown, let button = item?.button else { return }
+        if model.mode == "system" && model.problem == nil { model.connect() }
+        if model.page == .settings { model.desktop.refresh() }
+        NSApp.activate()
+        popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+        popover.contentViewController?.view.window?.makeKey()
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
-        if !popover.isShown && item != nil { show() }
+        openPanel()
         return true
     }
 
@@ -104,14 +117,28 @@ private final class Agent: NSObject, NSApplicationDelegate, NSPopoverDelegate {
 
     func applicationWillTerminate(_ notification: Notification) {
         bus.removeObserver(self)
+        #if compiler(>=6.4)
+        if #available(macOS 27, *) { ToggleLidIntent.toggle = nil }
+        #endif
+        model?.desktop.stop()
         model?.sleep()
     }
 
     #if DEBUG
-    private func render(to path: String, mode: String) {
-        let sample = PanelModel(extras: extras, preview: true, save: false)
-        if PanelModel.localModes.contains(where: { $0.id == mode }) {
+    private func render(to path: String, mode request: String) {
+        let mode = String(request.prefix { $0 != "-" })
+        let readOnly = mode == "welcome" || mode == "settings"
+        let sample = PanelModel(extras: extras, preview: !readOnly, save: false)
+        if request.hasSuffix("-black") { sample.finishOverride = .spaceBlack }
+        if request.hasSuffix("-silver") { sample.finishOverride = .silver }
+        if mode == "welcome" || mode == "unsupported" {
+            sample.page = .welcome
+            if mode == "unsupported" { sample.problem = PanelModel.message(LampError.unsupported) }
+        } else if mode == "settings" { sample.showSettings() }
+        else if mode == "off" { sample.togglePower() }
+        else if PanelModel.localModes.contains(where: { $0.id == mode }) {
             sample.select(mode)
+            if mode == "breathe" { sample.level = 0.74 }
         } else if let extra = extras?.modes.first(where: { $0.id == mode }) {
             // Static layout preview. Do not start an input provider.
             sample.mode = extra.id

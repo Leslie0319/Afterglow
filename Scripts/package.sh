@@ -20,5 +20,6 @@ else
     swift "$(dirname "$0")/icon.swift" "$icons"
     iconutil --convert icns --output "$app/Contents/Resources/AppIcon.icns" "$icons"
 fi
+bash "$(dirname "$0")/package-controls.sh" "$app"
 codesign --force --sign "${SIGN_IDENTITY:--}" --options runtime "$app"
-codesign --verify --strict --verbose=1 "$app"
+codesign --verify --deep --strict --verbose=1 "$app"
