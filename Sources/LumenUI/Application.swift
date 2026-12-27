@@ -107,6 +107,10 @@ private final class Agent: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         popover.contentViewController?.view.window?.makeKey()
     }
 
+    func popoverWillClose(_ notification: Notification) {
+        model?.panelClosed()
+    }
+
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         openPanel()
         return true

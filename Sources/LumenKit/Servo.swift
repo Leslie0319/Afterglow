@@ -19,6 +19,14 @@ public final class LightServo {
 
     public init(port: LightPort) { self.port = port }
 
+    /// Read-only preflight. Check again at the first write, since another
+    /// controller may take over between opening the panel and selecting a mode.
+    public static func availableLevel(_ value: Double?) throws -> Double {
+        guard let value, value.isFinite, (0...1).contains(value) else { throw LampError.unavailable }
+        guard value >= 0.97 else { throw LampError.busy }
+        return value
+    }
+
     private func begin(up: Bool, duration: Double, time: Double) throws {
         // The daemon ignores duplicate states. Reverse very slowly before
         // re-targeting a fade in the same direction.
@@ -45,7 +53,7 @@ public final class LightServo {
         level = value
         lastRead = time
         if !engaged {
-            guard value >= 0.97 else { throw LampError.busy }
+            _ = try Self.availableLevel(value)
             engaged = true
         }
         let delta = goal - value

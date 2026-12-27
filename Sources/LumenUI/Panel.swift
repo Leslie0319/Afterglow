@@ -11,6 +11,10 @@ struct ControlPanel: View {
             case .controls: mainControls
             case .settings: PreferencesPanel(model: model, desktop: model.desktop)
             case .welcome, .guide: WelcomePanel(model: model)
+            case .gallery:
+                if let player = model.player { GalleryPanel(model: model, player: player) }
+            case .access:
+                if let item = model.pendingEffect { AccessPanel(model: model, item: item) }
             }
         }
         .frame(width: 362)
@@ -28,13 +32,8 @@ struct ControlPanel: View {
             top
             PreviewCard(model: model).padding(.horizontal, 16)
 
-            VStack(spacing: 8) {
-                let effects = PanelModel.localModes + (model.extras?.modes ?? [])
-                let columns = effects.count >= 8 && !effects.count.isMultiple(of: 3) ? 4 : 3
-                ForEach(0..<((effects.count + columns - 1) / columns), id: \.self) { row in
-                    strip(Array(effects.dropFirst(row * columns).prefix(columns)), compact: effects.count > 8)
-                }
-            }.padding(.horizontal, 16).padding(.top, 14)
+            EffectGrid(model: model, effects: PanelModel.localModes + (model.extras?.modes ?? []))
+                .padding(.horizontal, 16).padding(.top, 14)
 
             VStack(spacing: 10) {
                 HStack(spacing: 10) {
@@ -68,9 +67,21 @@ struct ControlPanel: View {
             Text("Afterglow").font(.system(size: 17, weight: .semibold, design: .rounded))
             if zh { Text("余晖").foregroundStyle(Color.muted).font(.system(size: 12)) }
             if model.hasExtras {
-                Text("PRO").font(.system(size: 9, weight: .bold, design: .rounded))
-                    .foregroundStyle(Color.amber).padding(.horizontal, 5).padding(.vertical, 2)
-                    .background(Color.amber.opacity(0.13), in: Capsule())
+                if model.offersPreviews {
+                    Button { model.openGallery() } label: {
+                        HStack(spacing: 4) {
+                            Image(systemName: "play.fill").font(.system(size: 8))
+                            Text("PRO").font(.system(size: 10, weight: .bold, design: .rounded))
+                        }
+                        .foregroundStyle(Color.amber).padding(.horizontal, 8).frame(height: 23)
+                        .background(Color.amber.opacity(0.13), in: Capsule())
+                        .frame(height: 30).contentShape(Rectangle())
+                    }
+                    .help(localized("预览 Pro 灯效", "Preview Pro effects"))
+                    .accessibilityLabel(localized("预览 Pro 灯效", "Preview Pro effects"))
+                } else {
+                    Text("PRO").font(.caption.bold()).foregroundStyle(Color.amber)
+                }
             }
             Spacer()
             Button { model.showSettings() } label: {
@@ -90,33 +101,6 @@ struct ControlPanel: View {
                     .contentShape(Capsule())
             }.help(localized("按住 ⌥ 点击菜单栏图标也可切换", "Option-click the menu bar icon to toggle"))
         }.padding(.horizontal, 19).frame(height: 55)
-    }
-
-    private func strip(_ effects: [Effect], compact: Bool) -> some View {
-        HStack(spacing: 8) {
-            ForEach(effects) { item in
-                let selected = model.mode == item.id
-                Button { model.select(item.id) } label: {
-                    VStack(spacing: compact ? 4 : 6) {
-                        Image(systemName: item.icon).font(.system(size: 17, weight: .medium)).frame(height: 19)
-                        Text(item.title).font(.system(size: 12, weight: .medium)).lineLimit(1).minimumScaleFactor(0.8)
-                    }
-                    .frame(maxWidth: .infinity).frame(height: compact ? 51 : 59)
-                    .foregroundStyle(selected ? Color.ink : .white.opacity(0.89))
-                    .background(selected ? Color.amber : .white.opacity(0.072), in: RoundedRectangle(cornerRadius: 12))
-                    .contentShape(Rectangle())
-                }
-                .accessibilityAddTraits(selected ? .isSelected : [])
-                .contextMenu {
-                    if item.allowsDemo {
-                        Button { model.demonstrate(item) } label: {
-                            Label(localized("演示 12 秒", "12-second demo"), systemImage: "play.fill")
-                        }
-                    }
-                }
-                .help(item.summary.isEmpty ? item.title : item.summary)
-            }
-        }
     }
 
     @ViewBuilder private var controls: some View {
@@ -154,7 +138,7 @@ struct ControlPanel: View {
                 Text(model.caption.isEmpty ? effect.title : model.caption)
                     .monospacedDigit().foregroundStyle(Color.amber).lineLimit(1).minimumScaleFactor(0.82)
                 Spacer(minLength: 0)
-                if !effect.choices.isEmpty {
+                if !effect.choices.isEmpty && (!model.options.demo || effect.demoAllowsChoices) {
                     Menu {
                         Picker("", selection: Binding(get: { model.options.choice },
                                                       set: { model.adjust(choice: $0) })) {
@@ -300,5 +284,50 @@ struct ControlPanel: View {
         .font(.system(size: 11.5, weight: .medium)).foregroundStyle(Color.muted)
         .padding(.horizontal, 20).frame(height: 40)
         .background(.white.opacity(0.04))
+    }
+}
+
+struct EffectGrid: View {
+    @ObservedObject var model: PanelModel
+    let effects: [Effect]
+    var gallery = false
+
+    var body: some View {
+        VStack(spacing: 8) {
+            let columns = effects.count >= 8 && !effects.count.isMultiple(of: 3) ? 4 : 3
+            ForEach(0..<((effects.count + columns - 1) / columns), id: \.self) { row in
+                strip(Array(effects.dropFirst(row * columns).prefix(columns)), compact: effects.count > 8)
+            }
+        }
+    }
+
+    private func strip(_ effects: [Effect], compact: Bool) -> some View {
+        HStack(spacing: 8) {
+            ForEach(effects) { item in
+                let selected = model.mode == item.id
+                Button {
+                    if gallery { model.demonstrate(item) }
+                    else { model.select(item.id) }
+                } label: {
+                    VStack(spacing: compact ? 4 : 6) {
+                        Image(systemName: item.icon).font(.system(size: 17, weight: .medium)).frame(height: 19)
+                        Text(item.title).font(.system(size: 12, weight: .medium)).lineLimit(1).minimumScaleFactor(0.8)
+                    }
+                    .frame(maxWidth: .infinity).frame(height: compact ? 51 : 59)
+                    .foregroundStyle(selected ? Color.ink : .white.opacity(0.89))
+                    .background(selected ? Color.amber : .white.opacity(0.072), in: RoundedRectangle(cornerRadius: 12))
+                    .contentShape(Rectangle())
+                }
+                .accessibilityAddTraits(selected ? .isSelected : [])
+                .contextMenu {
+                    if !gallery && item.allowsDemo {
+                        Button { model.demonstrate(item) } label: {
+                            Label(model.simulated ? localized("演示 12 秒", "12-second demo") : localized("背盖演示 12 秒", "12s lid demo"), systemImage: "play.fill")
+                        }
+                    }
+                }
+                .help(item.summary.isEmpty ? item.title : item.summary)
+            }
+        }
     }
 }

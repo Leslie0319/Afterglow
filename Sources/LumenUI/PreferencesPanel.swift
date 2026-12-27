@@ -2,68 +2,6 @@ import AppKit
 import LumenKit
 import SwiftUI
 
-struct WelcomePanel: View {
-    @ObservedObject var model: PanelModel
-
-    private var headline: String {
-        model.simulated ? localized("在面板里体验灯效", "Try the light preview")
-            : localized("这台 Mac 支持背盖灯", "Your lid light is ready")
-    }
-
-    private var detail: String {
-        if model.simulated {
-            return model.problem ?? localized("当前处于预览模式，灯效只会显示在面板内。",
-                                             "Preview mode only changes the light in this panel.")
-        }
-        return localized("选一个灯效开始体验。点「跟随系统」，让 macOS 恢复自动调节。",
-                         "Choose an effect to start. Select Automatic to give control back to macOS.")
-    }
-
-    var body: some View {
-        VStack(spacing: 0) {
-            HStack(spacing: 8) {
-                Image(systemName: "sun.horizon.fill").foregroundStyle(Color.amber).font(.system(size: 19))
-                Text(model.page == .guide ? localized("设备与使用指南", "Device & quick start")
-                                          : localized("欢迎使用余晖", "Welcome to Afterglow"))
-                    .font(.system(size: 17, weight: .semibold, design: .rounded))
-                Spacer()
-                Button(localized("退出", "Quit")) { NSApp.terminate(nil) }
-                    .foregroundStyle(Color.muted).keyboardShortcut("q")
-            }.padding(.horizontal, 20).frame(height: 55)
-            PreviewCard(model: model, showLevel: false).padding(.horizontal, 16)
-            VStack(alignment: .leading, spacing: 10) {
-                HStack {
-                    Label(headline, systemImage: model.simulated ? "eye" : "checkmark.circle.fill")
-                        .font(.system(size: 16, weight: .semibold))
-                        .foregroundStyle(model.simulated ? Color.amber : Color.mintLight)
-                    Spacer(minLength: 4)
-                    if model.simulated && !model.manualPreview {
-                        Button(localized("重试", "Retry")) { model.retry() }
-                    }
-                }
-                Text(model.deviceDescription).fontWeight(.medium)
-                Text(detail).foregroundStyle(Color.muted).lineSpacing(3)
-                    .fixedSize(horizontal: false, vertical: true)
-                Divider().padding(.vertical, 2)
-                Label(localized("在菜单栏找落日图标。按住 ⌥ 点击可切换亮灭。",
-                                "Find the sunset in the menu bar. Option-click to toggle the light."),
-                      systemImage: "sun.horizon")
-                    .font(.system(size: 12)).lineSpacing(2)
-                    .fixedSize(horizontal: false, vertical: true)
-            }.padding(.horizontal, 21).padding(.vertical, 18)
-            Button { model.dismissWelcome() } label: {
-                Text(model.page == .guide ? localized("返回设置", "Back to settings") :
-                        (model.simulated ? localized("进入预览", "Open preview") : localized("开始使用", "Get started")))
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(Color.ink)
-                    .frame(maxWidth: .infinity).frame(height: 37)
-                    .background(Color.amber, in: RoundedRectangle(cornerRadius: 11))
-                    .contentShape(Rectangle())
-            }.padding(.horizontal, 17).padding(.bottom, 17).keyboardShortcut(.defaultAction)
-        }
-    }
-}
-
 struct PreferencesPanel: View {
     @ObservedObject var model: PanelModel
     @ObservedObject var desktop: DesktopSettings

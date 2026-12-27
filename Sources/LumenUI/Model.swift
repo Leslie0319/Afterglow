@@ -2,7 +2,8 @@ import AppKit
 import SwiftUI
 import LumenKit
 
-enum PanelPage { case controls, welcome, settings, guide }
+enum PanelPage { case controls, welcome, settings, guide, gallery, access }
+enum LightCheck { case idle, running, complete }
 
 @MainActor
 final class PanelModel: ObservableObject {
@@ -13,6 +14,15 @@ final class PanelModel: ObservableObject {
     ]
 
     @Published var page: PanelPage
+    @Published private(set) var lightCheck: LightCheck = .idle
+    @Published private(set) var progress = 0.0
+    private(set) var player: PanelModel?
+    private var galleryOrigin = PanelPage.controls
+    private(set) var pendingEffect: Effect?
+    private var accepted = Set<String>()
+    var offersPreviews: Bool {
+        extras is EffectPreviewProvider && extras?.modes.contains(where: { $0.allowsDemo }) == true
+    }
     @Published var mode = "system"
     @Published var finishOverride: Enclosure? {
         didSet {
@@ -68,13 +78,18 @@ final class PanelModel: ObservableObject {
     private var driver: LightServo?
     private let openLight: () throws -> LightPort
     private var timer: Timer?
+    private var pendingProbe: DispatchWorkItem?
+    private var startingInput = false
     private var hintUntil = 0.0
-    private var clock: Double { ProcessInfo.processInfo.systemUptime }
+    private let uptime: () -> Double
+    private var clock: Double { uptime() }
     private var suspended = false
 
     init(extras: ExtraEffects?, preview: Bool, save: Bool = true, defaults: UserDefaults = .standard,
+         uptime: @escaping () -> Double = { ProcessInfo.processInfo.systemUptime },
          openLight: @escaping () throws -> LightPort = { try LidLight() }) {
         self.extras = extras
+        self.uptime = uptime
         self.save = save
         manualPreview = preview
         self.defaults = defaults
@@ -95,7 +110,10 @@ final class PanelModel: ObservableObject {
     }
 
     func dismissWelcome() {
+        stopLightCheck()
+        lightCheck = .idle
         if page == .guide { showSettings(); return }
+        guard page == .welcome else { return }
         if save && !manualPreview { defaults.set(true, forKey: "welcomeSeen") }
         page = .controls
     }
@@ -107,7 +125,66 @@ final class PanelModel: ObservableObject {
 
     func retry() {
         if mode != "system" { select("system") }
+        lightCheck = .idle
         connect()
+    }
+
+    func startLightCheck() {
+        guard page == .welcome || page == .guide, mode == "system", !suspended else { return }
+        // One gentle dip and return. Keep saved brightness, period and rhythm untouched.
+        pendingProbe?.cancel()
+        progress = 0
+        lightCheck = .running
+        mode = "breathe"
+        began = clock
+        animate()
+    }
+
+    func stopLightCheck() {
+        if lightCheck == .running { select("system") }
+    }
+
+    func openGallery(startingWith item: Effect? = nil) {
+        guard offersPreviews, !suspended, page != .gallery,
+              let source = extras as? EffectPreviewProvider else { return }
+        let isolated = source.makePreview()
+        guard isolated !== source else { return }
+        stopLightCheck()
+        let preview = PanelModel(extras: isolated, preview: true, save: false, uptime: uptime)
+        preview.finishOverride = enclosure
+        galleryOrigin = page
+        player = preview
+        page = .gallery
+        if let item { preview.demonstrate(item) }
+    }
+
+    func closeGallery() {
+        guard page == .gallery else { return }
+        player?.sleep()
+        player = nil
+        page = galleryOrigin
+    }
+
+    func cancelAccess() {
+        guard page == .access else { return }
+        pendingEffect = nil
+        page = .controls
+    }
+
+    func confirmAccess() {
+        guard let item = pendingEffect, page == .access, !suspended else { return }
+        cancelAccess()
+        start(item.id, parameters: nil)
+        // A cancelled activation or failed input setup is not a successful opt-in.
+        guard mode == item.id, !options.demo else { return }
+        accepted.insert(item.id)
+        if save { defaults.set(true, forKey: "liveAccess.v1." + item.id) }
+    }
+
+    func panelClosed() {
+        closeGallery()
+        cancelAccess()
+        stopLightCheck()
     }
 
     var effect: Effect? { extras?.modes.first { $0.id == mode } }
@@ -120,17 +197,31 @@ final class PanelModel: ObservableObject {
     var hasExtras: Bool { extras != nil }
 
     func connect() {
-        guard mode == "system" else { return }
+        guard mode == "system", !suspended else { return }
+        pendingProbe?.cancel()
+        // After handoff the system fade may still read zero. A prompt wake or
+        // retry must still get a fresh probe once the transition has settled.
+        let delay = readyAt - clock
+        if delay > 0 {
+            let task = DispatchWorkItem { [weak self] in self?.connect() }
+            pendingProbe = task
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: task)
+            return
+        }
+        pendingProbe = nil
         problem = nil
         driver = nil
         simulated = true
         if manualPreview { return }
         do {
             let port = try openLight()
+            level = try LightServo.availableLevel(port.factor)
             driver = LightServo(port: port)
-            level = port.factor ?? 1
             simulated = false
-        } catch { problem = Self.message(error) }
+        } catch {
+            lightCheck = .idle
+            problem = Self.message(error)
+        }
     }
 
     static func message(_ error: Error) -> String {
@@ -145,8 +236,13 @@ final class PanelModel: ObservableObject {
         }
     }
 
+    private var canToggle: Bool {
+        !suspended && !startingInput && lightCheck != .running &&
+            page != .welcome && page != .gallery && page != .access
+    }
+
     func togglePower() {
-        guard !suspended else { return }
+        guard canToggle else { return }
         if isOff {
             select(lastMode, parameters: lastOptions)
             if mode == "rhythm" && resumeLoop { play() }
@@ -160,7 +256,7 @@ final class PanelModel: ObservableObject {
     }
 
     func toggleFromControlCenter() -> Bool {
-        guard !suspended, !manualPreview, page != .welcome else { return false }
+        guard canToggle, !manualPreview else { return false }
         if mode == "system" { connect() }
         guard !simulated else { return false }
         togglePower()
@@ -181,7 +277,7 @@ final class PanelModel: ObservableObject {
     func adjust(choice: Int? = nil, style: Int? = nil) {
         guard let effect, !suspended else { return }
         var next = options
-        if let choice, effect.choices.indices.contains(choice) { next.choice = choice }
+        if let choice, effect.choices.indices.contains(choice), !next.demo || effect.demoAllowsChoices { next.choice = choice }
         if let style, effect.styles.indices.contains(style) { next.style = style }
         guard next != options else { return }
         if (extras as? AdjustableEffects)?.adjust(next, now: clock) == true {
@@ -204,7 +300,21 @@ final class PanelModel: ObservableObject {
     }
 
     func select(_ id: String, parameters: EffectOptions? = nil) {
-        guard !suspended || id == "system" else { return }
+        guard (!suspended && !startingInput) || id == "system" else { return }
+        if let item = extras?.modes.first(where: { $0.id == id }), item.accessNote != nil,
+           !manualPreview, parameters?.demo != true, !accepted.contains(id),
+           !(save && defaults.bool(forKey: "liveAccess.v1." + id)) {
+            pendingEffect = item
+            page = .access
+            return
+        }
+        start(id, parameters: parameters)
+    }
+
+    private func start(_ id: String, parameters: EffectOptions?) {
+        pendingProbe?.cancel()
+        lightCheck = .idle
+        progress = 0
         timer?.invalidate()
         extras?.stop()
         completionChanged?(false)
@@ -220,26 +330,28 @@ final class PanelModel: ObservableObject {
         if id == "system" {
             if driver?.engaged == true {
                 do { try driver?.release() }
-                catch { problem = Self.message(error) }
+                catch {
+                    driver = nil
+                    simulated = true
+                    problem = Self.message(error)
+                }
                 readyAt = clock + 0.35
             }
             level = 1
-            if !simulated && problem == nil && !suspended {
-                // Immediately after release the port can still read zero.
-                // Take one sample once the system's fade has finished.
-                if clock < readyAt {
-                    DispatchQueue.main.asyncAfter(deadline: .now() + (readyAt - clock)) { [weak self] in
-                        guard let self, !self.suspended, self.mode == "system", self.problem == nil else { return }
-                        self.connect()
-                    }
-                } else { connect() }
-            }
+            if !simulated && problem == nil { connect() }
             return
         }
         if let effect {
             var value = parameters ?? preferredOptions(for: effect)
-            if manualPreview && effect.allowsDemo { value.demo = true }
+            if manualPreview {
+                guard effect.allowsDemo else { select("system"); return }
+                value.demo = true
+            }
             options = value
+            // A permission dialog can run a nested event loop. Sleep or a
+            // session switch must win over a provider that returns later.
+            startingInput = true
+            defer { startingInput = false }
             do {
                 if let adjustable = extras as? AdjustableEffects {
                     try adjustable.start(id, options: value, now: clock)
@@ -248,16 +360,19 @@ final class PanelModel: ObservableObject {
                     try extras?.start(id, choice: value.choice, now: clock)
                 }
             } catch {
+                guard !suspended, mode == id else { extras?.stop(); return }
                 select("system")
                 problem = Self.message(error)
                 return
             }
+            guard !suspended, mode == id else { extras?.stop(); return }
         }
         animate()
     }
 
     func sleep() {
         suspended = true
+        panelClosed()
         select("system")
     }
     func wake() {
@@ -281,7 +396,7 @@ final class PanelModel: ObservableObject {
         self.timer = timer
     }
 
-    private func tick() {
+    func tick() {
         let now = clock
         let elapsed = max(0, now - began)
         if !hint.isEmpty && now > hintUntil { hint = "" }
@@ -291,6 +406,15 @@ final class PanelModel: ObservableObject {
         case "system": return
         case "off": value = 0; idle = true
         case "steady": value = 1; idle = true
+        case "breathe" where lightCheck == .running:
+            if elapsed >= 5 {
+                let preview = simulated
+                stopLightCheck()
+                if preview || !simulated { lightCheck = .complete }
+                return
+            }
+            progress = elapsed / 5
+            value = Curves.breathe(time: elapsed, period: 5)
         case "breathe": value = Curves.breathe(time: elapsed, period: period)
         case "rhythm":
             if let recording, let last = recording.taps.last {
@@ -302,6 +426,14 @@ final class PanelModel: ObservableObject {
                 value = rhythm.light(at: elapsed)
             } else { value = 0; idle = hint.isEmpty }
         default:
+            if options.demo {
+                if elapsed >= 12 {
+                    select("system")
+                    caption = localized("演示结束", "Demo complete")
+                    return
+                }
+                progress = elapsed / 12
+            }
             guard let frame = extras?.frame(now: now) else { select("system"); return }
             if frame.finished {
                 let notify = !options.demo
@@ -330,7 +462,7 @@ final class PanelModel: ObservableObject {
             }
             value = frame.level
         }
-        let target = max(0, min(1, value * brightness))
+        let target = max(0, min(1, value * (lightCheck == .running ? 1 : brightness)))
         if now < readyAt { return }
         do {
             try driver?.drive(to: target, at: now)
@@ -339,6 +471,7 @@ final class PanelModel: ObservableObject {
             if idle && (driver?.settled ?? true) { schedule(0.75) }
         } catch {
             select("system")
+            pendingProbe?.cancel()
             driver = nil
             simulated = true
             problem = Self.message(error)

@@ -72,10 +72,10 @@ final class ExperienceTests: XCTestCase {
         isolated { prefs in
             let port = TestLid()
             var available = false
-            let model = PanelModel(extras: nil, preview: false, defaults: prefs) {
+            let model = PanelModel(extras: nil, preview: false, defaults: prefs, openLight: {
                 guard available else { throw LampError.disabled }
                 return port
-            }
+            })
             XCTAssertEqual(model.page, .welcome)
             XCTAssertTrue(model.simulated)
             XCTAssertEqual(model.problem, PanelModel.message(LampError.disabled))
@@ -92,10 +92,10 @@ final class ExperienceTests: XCTestCase {
 
     @MainActor func testPreviewDoesNotRegisterOrSave() async {
         isolated { prefs in
-            let model = PanelModel(extras: nil, preview: true, save: false, defaults: prefs) {
+            let model = PanelModel(extras: nil, preview: true, save: false, defaults: prefs, openLight: {
                 XCTFail("Preview attempted a hardware probe")
                 throw LampError.unavailable
-            }
+            })
             let keys = TestShortcuts()
             let login = TestService()
             let desktop = DesktopSettings(defaults: prefs, enabled: false, service: login)

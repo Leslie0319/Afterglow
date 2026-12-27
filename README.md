@@ -18,8 +18,9 @@ make app
 open build/Afterglow.app
 ```
 
-- 首次打开会检查机型、系统和灯光状态。未通过检查时可以使用面板预览。点击齿轮里的「设备与使用指南」可重新查看。
-- 点击菜单栏的落日图标。启动时由系统控灯，选择灯效后才接管。右键或按住 **⌥ Option** 点击图标即可切换熄灭与点亮。
+- 首次启动只读检查机型、系统和背盖灯。点 **试亮 5 秒** 看背盖上的 Apple 标志慢慢变暗再亮起。试亮结束或关闭面板就交还系统，亮度和周期设置不变。也可以直接点「开始使用」。
+- 暂时无法控灯时，点 **预览 5 秒** 只看屏幕效果。按提示排查后可以重试。升级后无需再次引导，从齿轮里的「设备与使用指南」即可重新试灯。
+- 点击菜单栏的落日图标。启动时由系统控灯，主动试灯或开启灯效后才接管。右键或按住 **⌥ Option** 点击图标即可切换熄灭与点亮。
 - **常亮** 调整相对亮度，**呼吸** 可设 2–12 秒一个周期。百分比基于系统当前能提供的灯光亮度。屏幕和环境光仍会影响实际亮度。[Apple 的灯光说明](https://support.apple.com/en-us/149248)
 - **自编节奏** 里点「敲节奏」或按空格。录好后点「循环」，最后一拍到点击之间的停顿也会计入。按「停止」暂停，点敲击键开始新录制。「取消」会保留上一段。最多 16 拍，两拍间隔 0.4–4 秒。停顿超过 4 秒后自动循环。
 - **分享** 时点击双页图标复制节奏码，对方在余晖里点击剪贴板图标导入，再按「循环」。导入会替换本机保存的上一个节奏。可以先试试下面这段「两短一长」。
@@ -43,7 +44,7 @@ AG1/480-480-1200
 
 Build with full Xcode and Swift 5.10 or later using the commands above. The app is locally ad hoc signed. A sunset in the menu bar opens the controls. Start with **Steady**, **Breathe** or **Rhythm**. Right-click or Option-click the icon to toggle the light. Choose **Automatic** before switching to another light utility.
 
-First launch checks the Mac, OS and lid light, and offers a preview if hardware access is unavailable. Open **Settings** with the gear icon or **⌘ ,** while the panel is open. Choose Auto, Space Black or Silver for the preview. Launch at login and the global toggle shortcut are opt-in. Choose Control–Option–Command with L, G or Space. An unavailable shortcut leaves the previous one active.
+First launch checks your Mac, OS and lid light without taking control. **Test lid 5s** gently dims and brightens the logo once. Closing the panel ends the test. If the light is unavailable, **Preview 5s** shows the effect on screen. Revisit the test in **Settings → Device & quick start**. Open **Settings** with the gear icon or **⌘ ,** while the panel is open. Choose Auto, Space Black or Silver for the preview. Launch at login and the global toggle shortcut are opt-in. Choose Control–Option–Command with L, G or Space. An unavailable shortcut leaves the previous one active.
 
 For Control Center, build with Xcode 27 and the macOS 27 SDK. Finish first launch, open **Control Center → Edit Controls**, search for Afterglow and add **Toggle lid light**. The button sends the action to the main app. The ad hoc build has been checked for packaging and intent dispatch against a simulated light. Registration in the system gallery still needs testing.
 
@@ -59,9 +60,9 @@ This community build has no network client, analytics, account, audio capture, g
 
 ## Developing effects · 开发灯效
 
-Version 0.4.0 lets [effect providers](Docs/CustomEffects.md) offer an explicit setup button and wake the panel when new input arrives. Larger collections use a compact layout. The community app includes three built-in modes and 31 automated tests covering the driver, patterns, preferences and provider lifecycle.
+Version 0.5.0 adds a first-use data notice and a separate on-screen preview for [effect providers](Docs/CustomEffects.md). The community app includes three built-in modes and 44 tests for the driver, patterns, preferences, first launch and provider lifecycle.
 
-0.4.0 的[灯效扩展接口](Docs/CustomEffects.md)允许开发者添加独立的设置按钮，在输入变化时唤醒空闲面板。灯效较多时，面板会自动缩小按钮高度。基础版内置常亮、呼吸和自编节奏。
+0.5.0 的[灯效扩展接口](Docs/CustomEffects.md)支持首次使用前的数据说明和独立的模拟预览。基础版内置常亮、呼吸和自编节奏。
 
 ## Technical reference and license
 

@@ -25,11 +25,15 @@ public struct Effect: Identifiable {
     public let allowsDemo: Bool
     public let choiceLabel: String?
     public let setup: EffectAction?
+    /// Explain live data access before the first use of this effect.
+    public let accessNote: String?
+    public let demoAllowsChoices: Bool
 
     public init(id: String, title: String, icon: String, summary: String,
                 choices: [String] = [], defaultChoice: Int = 0,
                 styles: [String] = [], defaultStyle: Int = 0,
-                allowsDemo: Bool = false, choiceLabel: String? = nil, setup: EffectAction? = nil) {
+                allowsDemo: Bool = false, choiceLabel: String? = nil, setup: EffectAction? = nil,
+                accessNote: String? = nil, demoAllowsChoices: Bool = true) {
         self.id = id
         self.title = title
         self.icon = icon
@@ -41,6 +45,8 @@ public struct Effect: Identifiable {
         self.allowsDemo = allowsDemo
         self.choiceLabel = choiceLabel
         self.setup = setup
+        self.accessNote = accessNote
+        self.demoAllowsChoices = demoAllowsChoices
     }
 }
 
@@ -76,6 +82,12 @@ public struct EffectFrame {
     func start(_ id: String, choice: Int, now: Double) throws
     func frame(now: Double) -> EffectFrame
     func stop()
+}
+
+/// A separate, idle instance for the screen-only gallery. The host starts
+/// it only with synthetic inputs so that a live effect can keep running.
+@MainActor public protocol EffectPreviewProvider: ExtraEffects {
+    func makePreview() -> AdjustableEffects
 }
 
 /// A provider with asynchronous input can wake an idle panel on a state
