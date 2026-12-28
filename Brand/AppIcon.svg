@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024"><defs>
+  <linearGradient id="edge" x2=".18" y2="1">
+   <stop stop-color="#acaeb2"/><stop offset=".124" stop-color="#505055"/><stop offset=".46" stop-color="#242329"/><stop offset="1" stop-color="#303035"/>
+  </linearGradient>
+  <radialGradient id="graphite" cx=".32" cy="-.14" r="1.15">
+   <stop stop-color="#404044"/><stop offset=".32" stop-color="#232327"/><stop offset=".74" stop-color="#101014"/><stop offset="1" stop-color="#080809"/>
+  </radialGradient>
+  <radialGradient id="porcelain" gradientUnits="userSpaceOnUse" cx="64" cy="76" r="81">
+   <stop stop-color="#ffb55a"/><stop offset=".22" stop-color="#ffe5bb"/><stop offset=".48" stop-color="#fff6e5"/><stop offset=".8" stop-color="#fffdf9"/><stop offset="1" stop-color="#fff8eb"/>
+  </radialGradient>
+  <radialGradient id="flare" gradientUnits="userSpaceOnUse" cx="64" cy="76" r="30">
+   <stop stop-color="#fff0ce"/><stop offset=".24" stop-color="#ffd384"/><stop offset=".57" stop-color="#ffb65f"/><stop offset="1" stop-color="#ff9140"/>
+  </radialGradient>
+  <radialGradient id="aura">
+   <stop stop-color="#ffb23f" stop-opacity=".98"/><stop offset=".15" stop-color="#ffa035" stop-opacity=".63"/><stop offset=".39" stop-color="#ff8d20" stop-opacity=".15"/><stop offset=".71" stop-color="#ff7e1c" stop-opacity=".06"/><stop offset="1" stop-color="#ff7b11" stop-opacity="0"/>
+  </radialGradient>
+  <filter id="wide" color-interpolation-filters="sRGB" x="-120%" y="-120%" width="340%" height="340%"><feGaussianBlur stdDeviation="7.5"/></filter><filter id="fine" color-interpolation-filters="sRGB" x="-120%" y="-120%" width="340%" height="340%"><feGaussianBlur stdDeviation="2.25"/></filter><filter id="shadow" color-interpolation-filters="sRGB" x="-120%" y="-120%" width="340%" height="340%"><feGaussianBlur stdDeviation="15"/></filter>
+ </defs>
+ <path d="M512 100.8C680 100.8 763 100.8 822 140C847 156 868 177 884 202C923.2 261 923.2 344 923.2 512S923.2 763 884 822C868 847 847 868 822 884C763 923.2 680 923.2 512 923.2S261 923.2 202 884C177 868 156 847 140 822C100.8 763 100.8 680 100.8 512S100.8 261 140 202C156 177 177 156 202 140C261 100.8 344 100.8 512 100.8Z" transform="translate(0 13)" filter="url(#shadow)" opacity=".35"/>
+ <path d="M512 100.8C680 100.8 763 100.8 822 140C847 156 868 177 884 202C923.2 261 923.2 344 923.2 512S923.2 763 884 822C868 847 847 868 822 884C763 923.2 680 923.2 512 923.2S261 923.2 202 884C177 868 156 847 140 822C100.8 763 100.8 680 100.8 512S100.8 261 140 202C156 177 177 156 202 140C261 100.8 344 100.8 512 100.8Z" fill="url(#graphite)" stroke="url(#edge)" stroke-width="4"/>
+ <g transform="translate(512 512) scale(4.77) translate(-64 -55)">
+  <g opacity=".12" filter="url(#wide)" fill="#ffdda4"><path d="M7.5 95.9 50.6 13.5C56.4 2.35 71.6 2.35 77.4 13.5L120.5 95.9A9.2 9.2 0 0 1 104.1 104.25L66.16 29.35C65.21 27.48 62.79 27.48 61.84 29.35L23.9 104.25A9.2 9.2 0 0 1 7.5 95.9Z"/></g>
+  <circle cx="64" cy="76" r="47" fill="url(#aura)"/>
+  <g opacity=".26" filter="url(#fine)" fill="#ffc787"><path d="M7.5 95.9 50.6 13.5C56.4 2.35 71.6 2.35 77.4 13.5L120.5 95.9A9.2 9.2 0 0 1 104.1 104.25L66.16 29.35C65.21 27.48 62.79 27.48 61.84 29.35L23.9 104.25A9.2 9.2 0 0 1 7.5 95.9Z"/></g>
+  <g fill="url(#porcelain)" stroke-width=".38" stroke="#fff7e6"><path d="M7.5 95.9 50.6 13.5C56.4 2.35 71.6 2.35 77.4 13.5L120.5 95.9A9.2 9.2 0 0 1 104.1 104.25L66.16 29.35C65.21 27.48 62.79 27.48 61.84 29.35L23.9 104.25A9.2 9.2 0 0 1 7.5 95.9Z"/></g>
+  <g fill="#ff9b27" filter="url(#wide)" opacity=".60"><path d="M63.12 52.3Q64 47.7 64.88 52.3C67.98 68.62 71.59 72.04 82.94 75.08Q86.4 76 82.94 76.92C71.59 79.96 67.98 83.38 64.88 99.7Q64 104.3 63.12 99.7C60.02 83.38 56.41 79.96 45.06 76.92Q41.6 76 45.06 75.08C56.41 72.04 60.02 68.62 63.12 52.3Z"/></g>
+  <g fill="#ff9820" filter="url(#fine)" opacity=".63"><path d="M63.12 52.3Q64 47.7 64.88 52.3C67.98 68.62 71.59 72.04 82.94 75.08Q86.4 76 82.94 76.92C71.59 79.96 67.98 83.38 64.88 99.7Q64 104.3 63.12 99.7C60.02 83.38 56.41 79.96 45.06 76.92Q41.6 76 45.06 75.08C56.41 72.04 60.02 68.62 63.12 52.3Z"/></g>
+  <g fill="url(#flare)"><path d="M63.12 52.3Q64 47.7 64.88 52.3C67.98 68.62 71.59 72.04 82.94 75.08Q86.4 76 82.94 76.92C71.59 79.96 67.98 83.38 64.88 99.7Q64 104.3 63.12 99.7C60.02 83.38 56.41 79.96 45.06 76.92Q41.6 76 45.06 75.08C56.41 72.04 60.02 68.62 63.12 52.3Z"/></g>
+ </g></svg>

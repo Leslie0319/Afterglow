@@ -85,7 +85,7 @@ struct WelcomePanel: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 8) {
-                Image(systemName: "sun.horizon.fill").foregroundStyle(Color.amber).font(.system(size: 19))
+                HaloMark()
                 Text(isGuide ? localized("设备与使用指南", "Device & quick start")
                              : localized("欢迎使用余晖", "Welcome to Afterglow"))
                     .font(.system(size: 17, weight: .semibold, design: .rounded))
@@ -157,9 +157,9 @@ struct WelcomePanel: View {
                 }.padding(.top, 6)
             }
             HStack(spacing: 8) {
-                Image(systemName: "sun.horizon").accessibilityHidden(true)
-                Text(localized("在菜单栏找落日图标。按住 ⌥ 点击可切换亮灭。",
-                               "Find the sunset in the menu bar. Option-click it to toggle the light."))
+                Image(nsImage: HaloMark.statusIcon()).accessibilityHidden(true)
+                Text(localized("按住 ⌥ 点击菜单栏的 A 字图标，即可切换亮灭。",
+                               "Option-click the A icon in the menu bar to toggle the light."))
                     .lineSpacing(2).fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
             }.font(.system(size: 12)).foregroundStyle(Color.muted)

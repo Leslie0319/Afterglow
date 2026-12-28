@@ -61,15 +61,10 @@ private final class Agent: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         popover.delegate = self
         item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         model.completionChanged = { [weak self] done in
-            let symbol = done ? "cup.and.saucer.fill" : "sun.horizon.fill"
-            let text = done ? localized("休息一下吧", "Take a break") : "Afterglow"
-            let image = NSImage(systemSymbolName: symbol, accessibilityDescription: text)
-            image?.isTemplate = true
-            self?.item.button?.image = image
+            self?.item.button?.image = HaloMark.statusIcon(onBreak: done)
         }
         if let button = item.button {
-            button.image = NSImage(systemSymbolName: "sun.horizon.fill", accessibilityDescription: "Afterglow")
-            button.image?.isTemplate = true
+            button.image = HaloMark.statusIcon()
             button.toolTip = localized("余晖 · 按住 ⌥ 点击切换灯光", "Afterglow · Option-click to toggle")
             button.target = self
             button.action = #selector(show)

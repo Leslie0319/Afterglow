@@ -12,14 +12,8 @@ fi
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp "$plist" "$app/Contents/Info.plist"
 cp "$binary" "$app/Contents/MacOS/$executable"
-if [[ $# -ge 4 ]]; then
-    cp "$4" "$app/Contents/Resources/AppIcon.icns"
-else
-    icons="$(mktemp -d)/AppIcon.iconset"
-    mkdir -p "$icons"
-    swift "$(dirname "$0")/icon.swift" "$icons"
-    iconutil --convert icns --output "$app/Contents/Resources/AppIcon.icns" "$icons"
-fi
+icon="${4:-$(dirname "$0")/../Brand/AppIcon.icns}"
+cp "$icon" "$app/Contents/Resources/AppIcon.icns"
 bash "$(dirname "$0")/package-controls.sh" "$app"
 codesign --force --sign "${SIGN_IDENTITY:--}" --options runtime "$app"
 codesign --verify --deep --strict --verbose=1 "$app"

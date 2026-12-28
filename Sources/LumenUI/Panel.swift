@@ -63,7 +63,7 @@ struct ControlPanel: View {
 
     private var top: some View {
         HStack(spacing: 8) {
-            Image(systemName: "sun.horizon.fill").font(.system(size: 19)).foregroundStyle(Color.amber)
+            HaloMark()
             Text("Afterglow").font(.system(size: 17, weight: .semibold, design: .rounded))
             if zh { Text("余晖").foregroundStyle(Color.muted).font(.system(size: 12)) }
             if model.hasExtras {

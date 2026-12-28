@@ -11,7 +11,7 @@ struct LidControl: ControlWidget {
     var body: some ControlWidgetConfiguration {
         StaticControlConfiguration(kind: (Bundle.main.bundleIdentifier ?? "Afterglow") + ".toggle") {
             ControlWidgetButton(action: ToggleLidIntent()) {
-                Label("Lid light", systemImage: "sun.horizon.fill")
+                Label("Lid light", systemImage: "sparkle")
             }
         }
         .displayName("Toggle lid light")

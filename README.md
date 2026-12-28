@@ -1,14 +1,32 @@
+<p align="center"><img src="Docs/Cover.jpg" alt="Afterglow · 余晖 — Your rhythm. Your light." width="100%"></p>
+
+<p align="center">
+  <a href="README.zh-CN.md">简体中文</a> &nbsp;·&nbsp; <a href="#get-started">Get started</a> &nbsp;·&nbsp; <a href="https://github.com/Leslie0319/Afterglow/archive/refs/heads/main.zip">Source ZIP</a>
+</p>
+
 # Afterglow · 余晖
 
-**Tap a rhythm on your Mac and watch it glow on the back of the lid.** A native Swift menu bar utility for the illuminated logo on MacBook Pro with PROLED XDR.
+In **Rhythm**, tap the space bar three times. Pause, then press **Loop**. On a supported MacBook Pro, the Apple logo on the lid repeats the rhythm, right down to that last pause.
 
-**轻敲几下，给背盖灯编一段节奏。** 支持常亮、呼吸、一键熄灭、录制循环和文本分享。界面跟随系统语言，支持简体中文和英文。
+Afterglow lives in the macOS menu bar. Keep the light steady, let it breathe, or share a beat with a friend. **Option-click** the menu bar icon to turn the light off or bring it back.
 
-<p align="center"><img src="Docs/Afterglow.png" alt="Afterglow in preview mode showing brightness and breathing controls" width="362"></p>
+<p align="center">
+  <img src="Docs/Afterglow.png" width="43%" alt="Breathe mode with brightness and cycle controls">
+  &nbsp;
+  <img src="Docs/Rhythm.png" width="43%" alt="Rhythm mode with tap, loop, copy and paste controls">
+</p>
 
-## 快速开始
+## Will it work on my Mac?
 
-需要 macOS 14 或更高版本及带 Swift 5.10 或更新版本的完整 Xcode。硬件控制限 macOS 27 和 [Apple 列出的 14 / 16 英寸 PROLED XDR 机型](https://support.apple.com/zh-cn/108052)。其他机型可运行预览。使用 Xcode 27 和 macOS 27 SDK 构建才能包含控制中心扩展。
+**On-screen preview** runs on macOS 14 or later. Try the controls and rhythms without changing the lid light.
+
+**Lid light control is experimental.** It requires macOS 27 and a 14- or 16-inch MacBook Pro with PROLED XDR ([model IDs](https://support.apple.com/en-us/108052) `Mac17,10` through `Mac17,13`). The app checks the hardware at launch.
+
+The lid emits white light. Brightness is relative to the system level, which varies with ambient light. The hardware driver uses a private CoreBrightness interface that can change with a macOS update. If the checks fail or the logo is disabled in macOS, Afterglow stays in preview.
+
+## Get started
+
+This repository contains the free, open-source app. **The ZIP contains source code.** To build it, install full Xcode with Swift 5.10 or later. If you downloaded the ZIP, open the extracted folder in Terminal and start at `make test`.
 
 ```sh
 git clone https://github.com/Leslie0319/Afterglow.git
@@ -18,56 +36,55 @@ make app
 open build/Afterglow.app
 ```
 
-- 首次启动只读检查机型、系统和背盖灯。点 **试亮 5 秒** 看背盖上的 Apple 标志慢慢变暗再亮起。试亮结束或关闭面板就交还系统，亮度和周期设置不变。也可以直接点「开始使用」。
-- 暂时无法控灯时，点 **预览 5 秒** 只看屏幕效果。按提示排查后可以重试。升级后无需再次引导，从齿轮里的「设备与使用指南」即可重新试灯。
-- 点击菜单栏的落日图标。启动时由系统控灯，主动试灯或开启灯效后才接管。右键或按住 **⌥ Option** 点击图标即可切换熄灭与点亮。
-- **常亮** 调整相对亮度，**呼吸** 可设 2–12 秒一个周期。百分比基于系统当前能提供的灯光亮度。屏幕和环境光仍会影响实际亮度。[Apple 的灯光说明](https://support.apple.com/en-us/149248)
-- **自编节奏** 里点「敲节奏」或按空格。录好后点「循环」，最后一拍到点击之间的停顿也会计入。按「停止」暂停，点敲击键开始新录制。「取消」会保留上一段。最多 16 拍，两拍间隔 0.4–4 秒。停顿超过 4 秒后自动循环。
-- **分享** 时点击双页图标复制节奏码，对方在余晖里点击剪贴板图标导入，再按「循环」。导入会替换本机保存的上一个节奏。可以先试试下面这段「两短一长」。
+1. Quit other lid light utilities. On first launch, choose **Test lid 5s** to see one gentle fade. Use a mirror to watch the lid. If hardware control is unavailable, choose **Preview 5s**.
+2. Click the **A** in the menu bar. Choose **Steady** for a fixed level or **Breathe** for a 2–12 second cycle.
+3. Choose **Automatic** or quit to return control to macOS. After sleep or a user switch, select an effect again to resume.
+
+For a screen-only session, quit Afterglow and run `make preview`. This skips hardware control, saving preferences and registering shortcuts.
+
+## Try a rhythm
+
+Copy this code, choose **Rhythm**, click the clipboard icon, then press **Loop**.
 
 ```text
 AG1/480-480-1200
 ```
 
-点击「跟随系统」或正常退出会释放灯光。睡眠或切出用户会停止灯效，唤醒后按需重新选择。只想在面板里试用时，先退出运行中的余晖，再运行 `make preview`。背盖预览显示相对亮度，实灯只有白光。预览模式不会保存设置或注册快捷键。
+Three flashes, then a longer rest. Each number is the time in milliseconds until the next flash, including the return to the first.
 
-## 设置与快捷操作
+To record your own, press **Space** or click **Tap** up to 16 times. Leave 0.4–4 seconds between taps. Press **Loop** to include the closing pause, or wait four seconds for automatic playback. Click the copy icon to share the code. Recording or importing a new rhythm replaces the previous one.
 
-点击面板右上角的齿轮，或在面板打开时按 **⌘ ,**。
+<details>
+<summary><strong>Settings and shortcuts</strong></summary>
 
-- **机身外观** 默认自动识别。也可固定为深空黑或银色。未知机型会注明未识别并使用深空黑预览。
-- **登录时启动** 和 **全局亮灭快捷键** 默认关闭。先将应用放在日常使用的位置再开启自启。若需批准，请按面板提示前往系统设置。登录启动后灯光仍由系统控制。
-- **快捷键** 可选 ⌃⌥⌘ 加 L、G 或空格。如果新组合键已被占用，将保留原来的快捷键。
-- **控制中心** 在 macOS 27 上先正常打开一次应用并完成引导。点[控制中心的「编辑控制」](https://support.apple.com/zh-cn/guide/mac-help/mchl50f94f8f/mac)，搜索 Afterglow，添加「切换背盖灯」。此按钮由主程序执行亮灭操作。扩展已通过打包和模拟测试，本机临时签名版本在系统图库中的可见性仍待实测。
+Open the gear menu or press **⌘ ,** in the panel. **Device & quick start** lets you repeat the light check. The preview detects the enclosure finish when possible. You can also choose Silver or Space Black.
 
-## English
+Launch at login and the global shortcut are off by default. Move the app to its usual location before enabling login launch. Choose **⌃⌥⌘** with **L**, **G** or **Space** for the shortcut. A conflict leaves the previous shortcut in place.
 
-Build with full Xcode and Swift 5.10 or later using the commands above. The app is locally ad hoc signed. A sunset in the menu bar opens the controls. Start with **Steady**, **Breathe** or **Rhythm**. Right-click or Option-click the icon to toggle the light. Choose **Automatic** before switching to another light utility.
+To include the Control Center extension, build with Xcode 27 and the macOS 27 SDK. After onboarding, open **Control Center → Edit Controls** and search for Afterglow. The extension is packaged and tested in simulation. Availability in the system gallery with a local signature is unverified.
 
-First launch checks your Mac, OS and lid light without taking control. **Test lid 5s** gently dims and brightens the logo once. Closing the panel ends the test. If the light is unavailable, **Preview 5s** shows the effect on screen. Revisit the test in **Settings → Device & quick start**. Open **Settings** with the gear icon or **⌘ ,** while the panel is open. Choose Auto, Space Black or Silver for the preview. Launch at login and the global toggle shortcut are opt-in. Choose Control–Option–Command with L, G or Space. An unavailable shortcut leaves the previous one active.
+</details>
 
-For Control Center, build with Xcode 27 and the macOS 27 SDK. Finish first launch, open **Control Center → Edit Controls**, search for Afterglow and add **Toggle lid light**. The button sends the action to the main app. The ad hoc build has been checked for packaging and intent dispatch against a simulated light. Registration in the system gallery still needs testing.
+<details>
+<summary><strong>Build a local DMG</strong></summary>
 
-In Rhythm, tap Space or **Tap** up to 16 times, then press **Loop**. Spacings are 400–4000 ms. The final gap closes the loop. Copy the plain-text code, send it to a friend and have them paste it using the clipboard button. Try `AG1/480-480-1200`. Only the last completed or imported rhythm is saved.
+Run `make dmg` with Python 3, venv and pip installed. On first use the build installs two Finder layout dependencies in an isolated environment. It mounts the finished image, copies the app to a temporary folder and verifies the files and signatures.
 
-**Hardware access is experimental.** It uses a private CoreBrightness interface on macOS 27. The supported [model identifiers](https://support.apple.com/en-us/108052) are Mac17,10 through Mac17,13. Other Macs run in preview mode on macOS 14+. The percentage is relative to the system level. Use one light utility at a time. Changes to macOS may break this interface.
+Open `build/Installer/Afterglow-Local.dmg`. Quit Afterglow, drag the app to Applications, eject the image and launch the installed copy. The build uses an ad hoc signature by default and is not notarized. Use a fresh directory for another build, e.g. `make dmg DMG_OUTPUT=build/Installer-2`.
 
-## Privacy and limitations · 隐私和限制
+</details>
 
-This community build has no network client, analytics, account, audio capture, global keyboard monitor or payment code. It reads the clipboard only on Paste. The optional hotkey uses a single registered shortcut. No administrator password, kernel extension or SIP change is required. The brightness bridge does not change the persistent logo switch. [Hardware notes and recovery](Docs/Hardware.md)
+## Privacy and hardware notes
 
-基础版不联网，无账户、音频采集、全局按键监听或支付代码。只在点击导入时读取剪贴板。启用快捷键后仅注册所选组合键。若系统已永久关闭背盖灯，本应用会保持预览。私有接口可能因系统更新失效，键盘背光也可能短暂波动。对闪光敏感时建议使用常亮。
+The app runs locally with no account, network client, analytics, audio capture, global keyboard monitoring or payment code. It reads the clipboard only when you click Paste. An optional shortcut registers just the combination you choose.
 
-## Developing effects · 开发灯效
+No administrator password, kernel extension or SIP change is required. The app leaves the persistent logo setting alone. Keyboard illumination can briefly dip. If you are sensitive to flashing light, choose Steady. See [hardware checks and recovery](Docs/Hardware.md).
 
-Version 0.5.0 adds a first-use data notice and a separate on-screen preview for [effect providers](Docs/CustomEffects.md). The community app includes three built-in modes and 44 tests for the driver, patterns, preferences, first launch and provider lifecycle.
+## Development
 
-0.5.0 的[灯效扩展接口](Docs/CustomEffects.md)支持首次使用前的数据说明和独立的模拟预览。基础版内置常亮、呼吸和自编节奏。
+- [Build a custom effect](Docs/CustomEffects.md) with a data notice and an isolated preview.
+- [Read the rhythm format](Docs/Hardware.md#rhythm-interchange) or run `make test` to exercise the app with simulated inputs.
 
-## Technical reference and license
+Afterglow is an independent project, unaffiliated with Apple. The cover is a visual illustration. The panels show the app in preview mode. [Ark0N’s research notes](https://github.com/Ark0N/LogoLight/blob/main/docs/corebrightnessd.md) document the private interface.
 
-Afterglow is an independent project with its own control loop, rhythm format and SwiftUI interface. It is unaffiliated with Apple.
-
-Ark0N’s [CoreBrightness research notes](https://github.com/Ark0N/LogoLight/blob/main/docs/corebrightnessd.md) document the private interface used to control the lid light.
-
-[MIT](LICENSE) covers the contents of this repository. The community app builds on its own.
+[MIT License](LICENSE)
