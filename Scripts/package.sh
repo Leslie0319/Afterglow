@@ -15,5 +15,7 @@ cp "$binary" "$app/Contents/MacOS/$executable"
 icon="${4:-$(dirname "$0")/../Brand/AppIcon.icns}"
 cp "$icon" "$app/Contents/Resources/AppIcon.icns"
 bash "$(dirname "$0")/package-controls.sh" "$app"
-codesign --force --sign "${SIGN_IDENTITY:--}" --options runtime "$app"
+sign=(--force --sign "${SIGN_IDENTITY:--}" --options runtime)
+if [[ "${SIGN_IDENTITY:--}" != "-" ]]; then sign+=(--timestamp); fi
+codesign "${sign[@]}" "$app"
 codesign --verify --deep --strict --verbose=1 "$app"

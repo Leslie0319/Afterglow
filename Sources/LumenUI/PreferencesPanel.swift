@@ -74,6 +74,7 @@ struct PreferencesPanel: View {
                     .accessibilityValue(desktop.shortcut.title)
                 }
                 if let issue = desktop.shortcutIssue { message(issue) }
+                if !model.hasExtras { CommunityUpdates() }
                 if !desktop.enabled {
                     message(localized("在正常启动的应用中设置自启和快捷键。",
                                       "Launch normally to set login and shortcut options."))

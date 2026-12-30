@@ -1,7 +1,7 @@
 <p align="center"><img src="Docs/Cover.jpg" alt="Afterglow · 余晖 — Your rhythm. Your light." width="100%"></p>
 
 <p align="center">
-  <a href="README.zh-CN.md">简体中文</a> &nbsp;·&nbsp; <a href="#get-started">Get started</a> &nbsp;·&nbsp; <a href="https://github.com/Leslie0319/Afterglow/archive/refs/heads/main.zip">Source ZIP</a>
+  <a href="README.zh-CN.md">简体中文</a> &nbsp;·&nbsp; <a href="https://github.com/Leslie0319/Afterglow/releases/download/v0.5.1/Afterglow-0.5.1-arm64.dmg">Download 0.5.1</a> &nbsp;·&nbsp; <a href="#get-started">Get started</a> &nbsp;·&nbsp; <a href="https://github.com/Leslie0319/Afterglow/archive/refs/heads/main.zip">Source ZIP</a>
 </p>
 
 # Afterglow · 余晖
@@ -26,21 +26,15 @@ The lid emits white light. Brightness is relative to the system level, which var
 
 ## Get started
 
-This repository contains the free, open-source app. **The ZIP contains source code.** To build it, install full Xcode with Swift 5.10 or later. If you downloaded the ZIP, open the extracted folder in Terminal and start at `make test`.
+[**Download Afterglow 0.5.1**](https://github.com/Leslie0319/Afterglow/releases/download/v0.5.1/Afterglow-0.5.1-arm64.dmg) · [SHA-256 checksum](https://github.com/Leslie0319/Afterglow/releases/download/v0.5.1/SHA256SUMS)
 
-```sh
-git clone https://github.com/Leslie0319/Afterglow.git
-cd Afterglow
-make test
-make app
-open build/Afterglow.app
-```
+Free for Macs with Apple silicon running macOS 14 or later. The developer-signed DMG has passed Apple notarization. You can install it without Xcode.
+
+Quit any previous copy. Open the DMG, drag Afterglow to Applications, eject the disk image, then launch Afterglow from Applications.
 
 1. Quit other lid light utilities. On first launch, choose **Test lid 5s** to see one gentle fade. Use a mirror to watch the lid. If hardware control is unavailable, choose **Preview 5s**.
 2. Click the **A** in the menu bar. Choose **Steady** for a fixed level or **Breathe** for a 2–12 second cycle.
 3. Choose **Automatic** or quit to return control to macOS. After sleep or a user switch, select an effect again to resume.
-
-For a screen-only session, quit Afterglow and run `make preview`. This skips hardware control, saving preferences and registering shortcuts.
 
 ## Try a rhythm
 
@@ -61,7 +55,24 @@ Open the gear menu or press **⌘ ,** in the panel. **Device & quick start** let
 
 Launch at login and the global shortcut are off by default. Move the app to its usual location before enabling login launch. Choose **⌃⌥⌘** with **L**, **G** or **Space** for the shortcut. A conflict leaves the previous shortcut in place.
 
-To include the Control Center extension, build with Xcode 27 and the macOS 27 SDK. After onboarding, open **Control Center → Edit Controls** and search for Afterglow. The extension is packaged and tested in simulation. Availability in the system gallery with a local signature is unverified.
+The DMG includes the Control Center extension. To build the extension from source, use Xcode 27 and the macOS 27 SDK. After onboarding, open **Control Center → Edit Controls** and search for Afterglow. The extension is packaged and tested in simulation. Availability in the system gallery with a local signature is unverified.
+
+</details>
+
+<details>
+<summary><strong>Build from source</strong></summary>
+
+To build the free edition from source, install full Xcode with Swift 5.10 or later. If you downloaded the ZIP, open the extracted folder in Terminal and start at `make test`.
+
+```sh
+git clone https://github.com/Leslie0319/Afterglow.git
+cd Afterglow
+make test
+make app
+open build/Afterglow.app
+```
+
+For a screen-only session, quit Afterglow and run `make preview`. This skips hardware control, saving preferences and registering shortcuts.
 
 </details>
 
@@ -76,7 +87,7 @@ Open `build/Installer/Afterglow-Local.dmg`. Quit Afterglow, drag the app to Appl
 
 ## Privacy and hardware notes
 
-The app runs locally with no account, network client, analytics, audio capture, global keyboard monitoring or payment code. It reads the clipboard only when you click Paste. An optional shortcut registers just the combination you choose.
+The app runs locally with no account, analytics, audio capture, global keyboard monitoring or payment code. Selecting **Check for updates** requests the public GitHub release list. It offers a link to newer stable community installers and never downloads or installs updates automatically. It reads the clipboard only when you click Paste. An optional shortcut registers just the combination you choose.
 
 No administrator password, kernel extension or SIP change is required. The app leaves the persistent logo setting alone. Keyboard illumination can briefly dip. If you are sensitive to flashing light, choose Steady. See [hardware checks and recovery](Docs/Hardware.md).
 

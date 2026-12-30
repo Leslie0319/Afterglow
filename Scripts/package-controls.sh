@@ -56,5 +56,7 @@ extract_metadata() {
 minimum="$(plutil -extract LSMinimumSystemVersion raw -o - "$host/Info.plist")"
 extract_metadata LumenUI "$minimum" "$host/Resources" "$intent"
 extract_metadata AfterglowControls 27.0 "$ext/Resources" "$intent" "$control"
-codesign --force --sign "${SIGN_IDENTITY:--}" --options runtime \
+sign=(--force --sign "${SIGN_IDENTITY:--}" --options runtime)
+if [[ "${SIGN_IDENTITY:--}" != "-" ]]; then sign+=(--timestamp); fi
+codesign "${sign[@]}" \
     --entitlements "$root/Controls/Sandbox.entitlements" "$plugin"

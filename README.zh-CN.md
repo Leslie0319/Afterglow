@@ -1,7 +1,7 @@
 <p align="center"><img src="Docs/Cover-zh.jpg" alt="余晖 Afterglow · 你的节奏。你的光。" width="100%"></p>
 
 <p align="center">
-  <a href="README.md">English</a> &nbsp;·&nbsp; <a href="#快速开始">快速开始</a> &nbsp;·&nbsp; <a href="https://github.com/Leslie0319/Afterglow/archive/refs/heads/main.zip">下载源码 ZIP</a>
+  <a href="README.md">English</a> &nbsp;·&nbsp; <a href="https://github.com/Leslie0319/Afterglow/releases/download/v0.5.1/Afterglow-0.5.1-arm64.dmg">下载基础版 0.5.1</a> &nbsp;·&nbsp; <a href="#快速开始">快速开始</a> &nbsp;·&nbsp; <a href="https://github.com/Leslie0319/Afterglow/archive/refs/heads/main.zip">下载源码 ZIP</a>
 </p>
 
 # 余晖 · Afterglow
@@ -26,21 +26,15 @@
 
 ## 快速开始
 
-这是免费开源的基础版。**下载的 ZIP 是源码包**，需要装有 Swift 5.10 或更新版本的完整 Xcode。已经下载 ZIP 的话，解压后在终端进入项目目录，从 `make test` 开始执行。
+[**下载余晖基础版 0.5.1**](https://github.com/Leslie0319/Afterglow/releases/download/v0.5.1/Afterglow-0.5.1-arm64.dmg) · [SHA-256 校验文件](https://github.com/Leslie0319/Afterglow/releases/download/v0.5.1/SHA256SUMS)
 
-```sh
-git clone https://github.com/Leslie0319/Afterglow.git
-cd Afterglow
-make test
-make app
-open build/Afterglow.app
-```
+适用于 Apple 芯片 Mac，需 macOS 14 或更高版本。安装包已签名并通过 Apple 公证，无需安装 Xcode。
+
+打开 DMG，将余晖拖入「应用程序」，推出磁盘映像，再从「应用程序」启动。如果已安装旧版，请先退出。
 
 1. 先退出其他背盖灯工具。首次打开余晖，点「试亮 5 秒」，用镜子观察背盖上的标志渐暗再亮起。暂时无法控灯时，点「预览 5 秒」查看屏幕效果。
 2. 点击菜单栏里带星芒的 **A** 字图标。选「常亮」调节亮度，或选「呼吸」设置 2–12 秒的周期。
 3. 点「跟随系统」或正常退出，将灯光交还给 macOS。睡眠或切换用户后灯效停止，回来后重新选择即可。
-
-只想在屏幕上试用，可以退出余晖后执行 `make preview`。这次体验不会接管背盖灯、保存偏好或注册快捷键。
 
 ## 试一段节奏
 
@@ -61,7 +55,24 @@ AG1/480-480-1200
 
 登录时启动和全局亮灭快捷键默认关闭。建议先把应用放到日常使用的位置，再开启自启。全局快捷键可选 **⌃⌥⌘** 搭配 **L**、**G** 或**空格**。如果新组合键已被占用，将保留原来的快捷键。
 
-若要使用控制中心扩展，请用 Xcode 27 和 macOS 27 SDK 构建。完成首次引导后，打开「控制中心 → 编辑控制」，搜索 Afterglow。扩展已通过打包和模拟测试，本地临时签名版本能否出现在系统图库中仍待实测。
+安装包已包含控制中心扩展。自行构建扩展需要 Xcode 27 和 macOS 27 SDK。完成首次引导后，打开「控制中心 → 编辑控制」，搜索 Afterglow。扩展已通过打包和模拟测试，本地临时签名版本能否出现在系统图库中仍待实测。
+
+</details>
+
+<details>
+<summary><strong>从源码构建</strong></summary>
+
+从源码构建需要装有 Swift 5.10 或更新版本的完整 Xcode。已经下载 ZIP 的话，解压后在终端进入项目目录，从 `make test` 开始执行。
+
+```sh
+git clone https://github.com/Leslie0319/Afterglow.git
+cd Afterglow
+make test
+make app
+open build/Afterglow.app
+```
+
+只想在屏幕上试用，可以退出余晖后执行 `make preview`。这次体验不会接管背盖灯、保存偏好或注册快捷键。
 
 </details>
 
@@ -76,7 +87,7 @@ AG1/480-480-1200
 
 ## 隐私与硬件说明
 
-基础版在本机运行，无需账户，不联网、不收集使用数据，也不采集音频或监听全局按键。仅在点击导入时读取剪贴板。启用快捷键后只注册所选组合键。仓库中不含支付代码。
+基础版在本机运行，无需账户，不收集使用数据，也不采集音频或监听全局按键。点击「检查更新」时才会请求 GitHub 的公开发布列表。仅提示有正式安装包的新版，不会自动下载或安装。仅在点击导入时读取剪贴板。启用快捷键后只注册所选组合键。仓库中不含支付代码。
 
 无需管理员密码、内核扩展或更改 SIP。余晖会保留系统的背盖灯开关设置。键盘背光可能短暂波动。对闪光敏感时建议使用常亮。详见[硬件检查与恢复方法](Docs/Hardware.md)。
 
