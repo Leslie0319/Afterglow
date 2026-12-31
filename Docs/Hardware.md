@@ -4,6 +4,7 @@
 
 - MacBook Pro with PROLED XDR, 14 or 16 inches, macOS 27. The bridge checks the [model ID](https://support.apple.com/en-us/108052), OS major version, Objective-C method signatures, keyboard endpoints, lid state and readable light factor. It stays in preview if a check fails. A manually disabled logo stays disabled.
 - Only run one light controller. There is no exclusive system lease. An initial level below 97% is treated as a possible conflict or a wake transition.
+- Starting in 0.5.2, only a busy result triggers automatic read-only checks at approximately 0.5, 2 and 5 seconds after detection. Opening the panel during this window does not add more checks. Reopen the panel after the window or click Retry to check again. Sleep and on-screen effects cancel pending checks. On wake or return to Automatic, the app can check again without replaying an effect.
 - This is an experimental, local build. The project is independent of Apple. Private API behavior may change even in a point release. See [App Review Guidelines §2.5.1](https://developer.apple.com/app-store/review/guidelines/#software-requirements) for the public-API requirement.
 
 ## What it changes

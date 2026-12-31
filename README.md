@@ -1,7 +1,7 @@
 <p align="center"><img src="Docs/Cover.jpg" alt="Afterglow · 余晖 — Your rhythm. Your light." width="100%"></p>
 
 <p align="center">
-  <a href="README.zh-CN.md">简体中文</a> &nbsp;·&nbsp; <a href="https://afterglow-mac.easy-maple-6624.chatgpt.site/">Website</a> &nbsp;·&nbsp; <a href="https://github.com/Leslie0319/Afterglow/releases/download/v0.5.1/Afterglow-0.5.1-arm64.dmg">Download 0.5.1</a> &nbsp;·&nbsp; <a href="#get-started">Get started</a>
+  <a href="README.zh-CN.md">简体中文</a> &nbsp;·&nbsp; <a href="https://afterglow-mac.easy-maple-6624.chatgpt.site/">Website</a> &nbsp;·&nbsp; <a href="https://github.com/Leslie0319/Afterglow/releases/download/v0.5.2/Afterglow-0.5.2-arm64.dmg">Download 0.5.2</a> &nbsp;·&nbsp; <a href="#get-started">Get started</a>
 </p>
 
 # Afterglow · 余晖
@@ -24,9 +24,11 @@ Afterglow lives in the macOS menu bar. Keep the light steady, let it breathe, or
 
 The lid emits white light. Brightness is relative to the system level, which varies with ambient light. The hardware driver uses a private CoreBrightness interface that can change with a macOS update. If the checks fail or the logo is disabled in macOS, Afterglow stays in preview.
 
+**Automatic retry** · If the lid light is busy, Afterglow checks again up to three times over about five seconds. If it stays busy, reopen the panel later or click **Retry**. When the light becomes available, macOS stays in control. An on-screen preview never starts playing on the lid automatically.
+
 ## Get started
 
-[**Download Afterglow 0.5.1**](https://github.com/Leslie0319/Afterglow/releases/download/v0.5.1/Afterglow-0.5.1-arm64.dmg) · [SHA-256 checksum](https://github.com/Leslie0319/Afterglow/releases/download/v0.5.1/SHA256SUMS)
+[**Download Afterglow 0.5.2**](https://github.com/Leslie0319/Afterglow/releases/download/v0.5.2/Afterglow-0.5.2-arm64.dmg) · [SHA-256 checksum](https://github.com/Leslie0319/Afterglow/releases/download/v0.5.2/SHA256SUMS)
 
 Free for Macs with Apple silicon running macOS 14 or later. The developer-signed DMG has passed Apple notarization. You can install it without Xcode.
 

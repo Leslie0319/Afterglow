@@ -1,7 +1,7 @@
 <p align="center"><img src="Docs/Cover-zh.jpg" alt="余晖 Afterglow · 你的节奏。你的光。" width="100%"></p>
 
 <p align="center">
-  <a href="README.md">English</a> &nbsp;·&nbsp; <a href="https://afterglow-mac.easy-maple-6624.chatgpt.site/">产品官网</a> &nbsp;·&nbsp; <a href="https://github.com/Leslie0319/Afterglow/releases/download/v0.5.1/Afterglow-0.5.1-arm64.dmg">下载 0.5.1</a> &nbsp;·&nbsp; <a href="#快速开始">快速开始</a>
+  <a href="README.md">English</a> &nbsp;·&nbsp; <a href="https://afterglow-mac.easy-maple-6624.chatgpt.site/">产品官网</a> &nbsp;·&nbsp; <a href="https://github.com/Leslie0319/Afterglow/releases/download/v0.5.2/Afterglow-0.5.2-arm64.dmg">下载 0.5.2</a> &nbsp;·&nbsp; <a href="#快速开始">快速开始</a>
 </p>
 
 # 余晖 · Afterglow
@@ -24,9 +24,11 @@
 
 背盖灯只发白光。亮度百分比以系统当前能提供的亮度为基准，实际观感会随环境光变化。控灯依赖 CoreBrightness 私有接口，系统更新后可能失效。若检测未通过或系统中已关闭背盖灯，余晖会保持预览模式。
 
+**自动重试** · 如果背盖灯暂时正忙，余晖会在约 5 秒内自动检查最多 3 次。仍然忙碌时，可以稍后重新打开面板或点「重试」。恢复连接后仍由系统控制背盖灯，屏幕预览不会自动变成实灯效果。
+
 ## 快速开始
 
-[**下载余晖基础版 0.5.1**](https://github.com/Leslie0319/Afterglow/releases/download/v0.5.1/Afterglow-0.5.1-arm64.dmg) · [SHA-256 校验文件](https://github.com/Leslie0319/Afterglow/releases/download/v0.5.1/SHA256SUMS)
+[**下载余晖基础版 0.5.2**](https://github.com/Leslie0319/Afterglow/releases/download/v0.5.2/Afterglow-0.5.2-arm64.dmg) · [SHA-256 校验文件](https://github.com/Leslie0319/Afterglow/releases/download/v0.5.2/SHA256SUMS)
 
 适用于 Apple 芯片 Mac，需 macOS 14 或更高版本。安装包已签名并通过 Apple 公证，无需安装 Xcode。
 

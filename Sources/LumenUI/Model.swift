@@ -78,7 +78,16 @@ final class PanelModel: ObservableObject {
     private var driver: LightServo?
     private let openLight: () throws -> LightPort
     private var timer: Timer?
+    private enum BusyState { case clear, retrying, waiting }
+    @Published private var busyState: BusyState = .clear
+    private static let retryDelays: [TimeInterval] = [0.5, 1.5, 3.0]
+    private let enqueueProbe: (TimeInterval, DispatchWorkItem) -> Void
     private var pendingProbe: DispatchWorkItem?
+
+    var connectionHint: String? {
+        guard busyState == .retrying else { return problem }
+        return localized("背盖灯正忙，正在自动重试…", "Lid light busy. Retrying…")
+    }
     private var startingInput = false
     private var hintUntil = 0.0
     private let uptime: () -> Double
@@ -87,12 +96,16 @@ final class PanelModel: ObservableObject {
 
     init(extras: ExtraEffects?, preview: Bool, save: Bool = true, defaults: UserDefaults = .standard,
          uptime: @escaping () -> Double = { ProcessInfo.processInfo.systemUptime },
+         enqueueProbe: @escaping (TimeInterval, DispatchWorkItem) -> Void = { delay, task in
+             DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: task)
+         },
          openLight: @escaping () throws -> LightPort = { try LidLight() }) {
         self.extras = extras
         self.uptime = uptime
         self.save = save
         manualPreview = preview
         self.defaults = defaults
+        self.enqueueProbe = enqueueProbe
         self.openLight = openLight
         identifier = Compatibility.identifier
         detectedEnclosure = Enclosure.detect(model: identifier)
@@ -132,7 +145,7 @@ final class PanelModel: ObservableObject {
     func startLightCheck() {
         guard page == .welcome || page == .guide, mode == "system", !suspended else { return }
         // One gentle dip and return. Keep saved brightness, period and rhythm untouched.
-        pendingProbe?.cancel()
+        cancelProbe()
         progress = 0
         lightCheck = .running
         mode = "breathe"
@@ -196,32 +209,73 @@ final class PanelModel: ObservableObject {
     var isOff: Bool { mode == "off" }
     var hasExtras: Bool { extras != nil }
 
-    func connect() {
+    func panelOpened() {
+        // Recheck even after a previous busy window expired. Opening the panel
+        // must not multiply in-flight retries or clear unrelated errors.
+        guard pendingProbe == nil, problem == nil || busyState == .waiting else { return }
+        connect()
+    }
+
+    private func cancelProbe() {
+        guard let pendingProbe else { return }
+        pendingProbe.cancel()
+        self.pendingProbe = nil
+        if busyState == .retrying { busyState = .waiting }
+    }
+
+    private func scheduleProbe(after delay: TimeInterval, attempt: Int) {
+        let task = DispatchWorkItem { [weak self] in
+            self?.pendingProbe = nil
+            self?.connect(attempt: attempt)
+        }
+        pendingProbe = task
+        enqueueProbe(delay, task)
+    }
+
+    private func connect(attempt: Int = 0) {
         guard mode == "system", !suspended else { return }
-        pendingProbe?.cancel()
-        // After handoff the system fade may still read zero. A prompt wake or
-        // retry must still get a fresh probe once the transition has settled.
+        cancelProbe()
+        // A release fade is not a busy attempt. Never probe until it settles.
         let delay = readyAt - clock
         if delay > 0 {
-            let task = DispatchWorkItem { [weak self] in self?.connect() }
-            pendingProbe = task
-            DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: task)
+            scheduleProbe(after: delay, attempt: attempt)
             return
         }
-        pendingProbe = nil
-        problem = nil
-        driver = nil
-        simulated = true
-        if manualPreview { return }
+        if manualPreview { simulated = true; return }
         do {
             let port = try openLight()
             level = try LightServo.availableLevel(port.factor)
+            // A completed screen preview must never be reported as a lid test.
+            if simulated { lightCheck = .idle }
             driver = LightServo(port: port)
+            busyState = .clear
             simulated = false
+            problem = nil
         } catch {
-            lightCheck = .idle
-            problem = Self.message(error)
+            handleProbeFailure(error, attempt: attempt)
         }
+    }
+
+    private func handleProbeFailure(_ error: Error, attempt: Int) {
+        cancelProbe()
+        driver = nil
+        simulated = true
+        lightCheck = .idle
+        problem = Self.message(error)
+        guard error as? LampError == .busy, !manualPreview, !suspended else {
+            busyState = .clear
+            return
+        }
+        scheduleBusyRetry(attempt: attempt)
+    }
+
+    private func scheduleBusyRetry(attempt: Int) {
+        guard Self.retryDelays.indices.contains(attempt) else {
+            busyState = .waiting
+            return
+        }
+        busyState = .retrying
+        scheduleProbe(after: Self.retryDelays[attempt], attempt: attempt + 1)
     }
 
     static func message(_ error: Error) -> String {
@@ -229,7 +283,7 @@ final class PanelModel: ObservableObject {
         case .unsupported: return localized("仅预览 · 实灯需要 PROLED XDR 和 macOS 27。", "Preview only · Requires PROLED XDR and macOS 27.")
         case .disabled: return localized("系统已禁用背盖灯，当前仅预览。", "Logo disabled by macOS. Preview only.")
         case .sleeping: return localized("请打开并唤醒内置屏幕后重试。", "Open and wake the built-in display, then retry.")
-        case .busy: return localized("背盖灯正在调节。请先退出其他控灯软件。", "Light busy. Close other light controllers first.")
+        case .busy: return localized("背盖灯正忙。请稍后重试或退出其他控灯工具。", "Light busy. Retry later or close other light tools.")
         case .unresponsive: return localized("背盖灯未响应，已停止控制。", "No light response. Control stopped.")
         case .unavailable: return localized("无法访问背盖灯，当前仅预览。", "Light unavailable. Preview only.")
         case nil: return error.localizedDescription
@@ -312,7 +366,7 @@ final class PanelModel: ObservableObject {
     }
 
     private func start(_ id: String, parameters: EffectOptions?) {
-        pendingProbe?.cancel()
+        cancelProbe()
         lightCheck = .idle
         progress = 0
         timer?.invalidate()
@@ -338,7 +392,13 @@ final class PanelModel: ObservableObject {
                 readyAt = clock + 0.35
             }
             level = 1
-            if !simulated && problem == nil { connect() }
+            // A screen-only session pauses retries. Resume checks after it
+            // ends, never in the middle of an effect or during sleep.
+            if busyState == .waiting && !suspended {
+                scheduleBusyRetry(attempt: 0)
+            } else if !simulated && problem == nil {
+                connect()
+            }
             return
         }
         if let effect {
@@ -470,11 +530,11 @@ final class PanelModel: ObservableObject {
             if abs(shown - level) >= 0.003 || (shown == 0 && level != 0) { level = shown }
             if idle && (driver?.settled ?? true) { schedule(0.75) }
         } catch {
+            // The level can drop between launch and the first effect. Stop
+            // the effect and recover availability only, never replay it.
+            if driver?.engaged == false { driver = nil; simulated = true }
             select("system")
-            pendingProbe?.cancel()
-            driver = nil
-            simulated = true
-            problem = Self.message(error)
+            handleProbeFailure(error, attempt: 0)
         }
     }
 

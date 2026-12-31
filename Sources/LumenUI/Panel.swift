@@ -48,7 +48,7 @@ struct ControlPanel: View {
                 Divider().overlay(.white.opacity(0.05))
                 controls.frame(maxWidth: .infinity, minHeight: 84)
             }.padding(.horizontal, 20).padding(.top, 15).padding(.bottom, 12)
-            if let error = model.problem {
+            if let error = model.connectionHint {
                 HStack {
                     Text(error).foregroundStyle(Color.amber).fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: 5)

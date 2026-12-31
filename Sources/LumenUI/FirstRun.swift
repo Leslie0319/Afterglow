@@ -70,7 +70,7 @@ struct WelcomePanel: View {
                                                "Use a mirror to see the lid. Closing the panel ends the test.")
         }
         if model.simulated {
-            return model.problem ?? localized("预览只在面板中播放，不会调节背盖灯。",
+            return model.connectionHint ?? localized("预览只在面板中播放，不会调节背盖灯。",
                                               "Preview the effects here without changing the lid light.")
         }
         return localized("试亮时，背盖上的 Apple 标志会慢慢变暗再亮起，5 秒后恢复系统控制。",

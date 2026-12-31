@@ -95,7 +95,7 @@ private final class Agent: NSObject, NSApplicationDelegate, NSPopoverDelegate {
 
     private func openPanel() {
         guard !popover.isShown, let button = item?.button else { return }
-        if model.mode == "system" && model.problem == nil { model.connect() }
+        model.panelOpened()
         if model.page == .settings { model.desktop.refresh() }
         NSApp.activate()
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
