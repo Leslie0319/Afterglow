@@ -1,7 +1,7 @@
 <p align="center"><img src="Docs/Cover.jpg" alt="Afterglow · 余晖 — Your rhythm. Your light." width="100%"></p>
 
 <p align="center">
-  <a href="README.zh-CN.md">简体中文</a> &nbsp;·&nbsp; <a href="https://github.com/Leslie0319/Afterglow/releases/download/v0.5.1/Afterglow-0.5.1-arm64.dmg">Download 0.5.1</a> &nbsp;·&nbsp; <a href="#get-started">Get started</a> &nbsp;·&nbsp; <a href="https://github.com/Leslie0319/Afterglow/archive/refs/heads/main.zip">Source ZIP</a>
+  <a href="README.zh-CN.md">简体中文</a> &nbsp;·&nbsp; <a href="https://afterglow-mac.easy-maple-6624.chatgpt.site/">Website</a> &nbsp;·&nbsp; <a href="https://github.com/Leslie0319/Afterglow/releases/download/v0.5.1/Afterglow-0.5.1-arm64.dmg">Download 0.5.1</a> &nbsp;·&nbsp; <a href="#get-started">Get started</a>
 </p>
 
 # Afterglow · 余晖
@@ -63,6 +63,8 @@ The DMG includes the Control Center extension. To build the extension from sourc
 <summary><strong>Build from source</strong></summary>
 
 To build the free edition from source, install full Xcode with Swift 5.10 or later. If you downloaded the ZIP, open the extracted folder in Terminal and start at `make test`.
+
+[Download source ZIP](https://github.com/Leslie0319/Afterglow/archive/refs/heads/main.zip)
 
 ```sh
 git clone https://github.com/Leslie0319/Afterglow.git

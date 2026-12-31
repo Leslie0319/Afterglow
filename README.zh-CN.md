@@ -1,7 +1,7 @@
 <p align="center"><img src="Docs/Cover-zh.jpg" alt="余晖 Afterglow · 你的节奏。你的光。" width="100%"></p>
 
 <p align="center">
-  <a href="README.md">English</a> &nbsp;·&nbsp; <a href="https://github.com/Leslie0319/Afterglow/releases/download/v0.5.1/Afterglow-0.5.1-arm64.dmg">下载基础版 0.5.1</a> &nbsp;·&nbsp; <a href="#快速开始">快速开始</a> &nbsp;·&nbsp; <a href="https://github.com/Leslie0319/Afterglow/archive/refs/heads/main.zip">下载源码 ZIP</a>
+  <a href="README.md">English</a> &nbsp;·&nbsp; <a href="https://afterglow-mac.easy-maple-6624.chatgpt.site/">产品官网</a> &nbsp;·&nbsp; <a href="https://github.com/Leslie0319/Afterglow/releases/download/v0.5.1/Afterglow-0.5.1-arm64.dmg">下载 0.5.1</a> &nbsp;·&nbsp; <a href="#快速开始">快速开始</a>
 </p>
 
 # 余晖 · Afterglow
@@ -63,6 +63,8 @@ AG1/480-480-1200
 <summary><strong>从源码构建</strong></summary>
 
 从源码构建需要装有 Swift 5.10 或更新版本的完整 Xcode。已经下载 ZIP 的话，解压后在终端进入项目目录，从 `make test` 开始执行。
+
+[下载源码 ZIP](https://github.com/Leslie0319/Afterglow/archive/refs/heads/main.zip)
 
 ```sh
 git clone https://github.com/Leslie0319/Afterglow.git
